@@ -4679,112 +4679,6 @@ function _sgAddMembers(stageId,gid){
   document.getElementById('modalOverlay').classList.add('wide');
 }
 
-// ===== [مؤقت] استدعاء أسماء كروبات المرحلة الأولى (العملي فقط) — يُحذف هذا القسم كاملاً بعد الاستدعاء =====
-const _ST1_GROUPS=[
-  ['كروب A',['فاطمة فليح حسن','أحمد باسم ناصر','كرار عمار كاظم','بنين احمد شنيور','تسنيم امين تركي','نور الهدى سعد علي','خديجة ماهر جبار','فاطمة قاسم عبدالحسين','ريمة صادق شعلان','زينب عقيل ياسر','زهراء ماجد حليم','فاطمة وسام سعدي','فاطمة هاشم خلاوي','فاطمة عدنان علوان','زينب ناظم نعيم','شهد علي محسن','عزيزة جلال خضير','سجاد احمد عبد النبي','نرجس رعد جاسم','زينب كاظم مونس','فاطمة حسين مجيد','سارة وسام مهدي','زينب علاء سالم','مريم احمد مجيد','زينب كريم دحام','زهراء احمد شنيور','فاطمة علي فلغوص','احمد عبدالله داخل']],
-  ['كروب B',['إبراهيم عدنان فيصل','حسين طالب صالح','علي محمد كريم','زينب رمضان عبدالله','سارة هيثم جعفر','زهراء حازم عبدالله','زهراء علي طه','فاطمة جميل فرحان','فاطمة سعدون صيوان','مروة خيرالله جواد','مريم علي عداي','نرجس خليل','هبة صلاح محسن','منن غزوان كريم','زهراء تحسين','تبارك اياد عبد الباري','زينب كتاب عبد العالي','كوثر سالم حمد','زهراء تحسين حسن','مرتضى مظاهر حبيب','فاطمة حيدر مطشر','يقين نزار حسين','آيات بعث لذيذ','زينب عقيل عبدالصاحب','نور الزهراء ضياء','فاطمة الزهراء قاسم','حيدر كفاح حسن']],
-  ['كروب C',['زينب عادل خضير','زهراء عواد مشرف','فاطمة اكرم علي','مرسلين عدنان صالح','نبأ محمود عزر','نوران احمد صكبان','هدى غالب مجيد','ودق حسين زغير','فاطمة سهيل نجم','داليا محمد','رقية حسين جميل','زينب علي صبر','هناء عبدالجواد حمادي','براء محمد جبر','مصطفى غانم غضبان','حسن سامر نايف','علي حسين علي','فاطمة ضياء غازي']]
-];
-// مطابقة الاسم: توحيد أ/إ/آ←ا، ة←ه، ى←ي، ؤ←و، ئ←ي، حذف التشكيل والمسافات (عبدالله = عبد الله)
-function _st1Key(s){ return _normAr(String(s||'')).replace(/[ؤ]/g,'و').replace(/[ئ]/g,'ي').replace(/[ً-ْـ]/g,'').replace(/\s+/g,''); }
-function _st1Plan(){
-  const stage=orderedStages().find(function(s){ return stageLevel(s)===1; });
-  if(!stage) return {err:'لا توجد «المرحلة الأولى» في القاعدة'};
-  const subs=(state.subjects||[]).filter(function(s){ return s.stageId===stage.id && _stype(s)==='practical'; });
-  if(!subs.length) return {err:'لا توجد مواد عملية 🔬 في المرحلة الأولى — أضفها أولاً'};
-  const subIds=subs.map(function(s){return s.id;});
-  const byKey={};
-  activeStudents().forEach(function(st){ if(st.stageId!==stage.id) return; const k=_st1Key(st.name); (byKey[k]=byKey[k]||[]).push(st); });
-  const seen={};   // الاسم يُستدعى مرة واحدة فقط عبر الكروبات الثلاثة
-  const groups=_ST1_GROUPS.map(function(gd){
-    const ex=(state.groups||[]).find(function(g){ return _isScoped(g) && g.stageId===stage.id && _subKey(g.name)===_subKey(gd[0]); }) || null;
-    const have=new Set(ex?(ex.studentIds||[]):[]);
-    const rows=gd[1].map(function(n){
-      const k=_st1Key(n);
-      if(seen[k]) return {name:n, k:k, st:'dupList', note:'مكرر في '+seen[k]};
-      seen[k]=gd[0];
-      const hits=byKey[k]||[];
-      if(hits.length>1) return {name:n, k:k, st:'ambig', note:hits.length+' طلاب بنفس الاسم في المرحلة'};
-      if(!hits.length) return {name:n, k:k, st:'new'};
-      const s=hits[0];
-      if(have.has(s.id)) return {name:n, k:k, st:'already', sid:s.id};
-      const other=(state.groups||[]).find(function(g){ return _isScoped(g) && g!==ex && g.stageId===stage.id && (g.studentIds||[]).indexOf(s.id)>=0 && g.subjectIds.some(function(i){return subIds.indexOf(i)>=0;}); });
-      if(other) return {name:n, k:k, st:'conflict', note:'موجود في «'+other.name+'» لنفس المادة'};
-      return {name:n, k:k, st:'link', sid:s.id};
-    });
-    const listed=new Set(rows.map(function(r){return r.sid;}).filter(Boolean));
-    const extra=ex ? _sgMembers(ex).filter(function(s){ return !listed.has(s.id); }).length : 0;
-    return {name:gd[0], ex:ex, rows:rows, extra:extra};
-  });
-  return {stage:stage, subs:subs, subIds:subIds, groups:groups};
-}
-function _st1Count(p,st){ return p.groups.reduce(function(a,g){ return a+g.rows.filter(function(r){return r.st===st;}).length; },0); }
-function importStage1Groups(){
-  requireDeleteCode('🔒 استدعاء كروبات المرحلة الأولى','استدعاء الكروبات يحتاج <b>الرمز الذي يحدده المعاون</b>.',_st1Preview,'🔓 متابعة',{label:'🔑 رمز المعاون',noConfirm:true,btnStyle:'background:var(--btn-blue)'});
-}
-function _st1Preview(){
-  const p=_st1Plan();
-  if(p.err){ toast(p.err,'e'); return; }
-  const nLink=_st1Count(p,'link'), nNew=_st1Count(p,'new'), nAlready=_st1Count(p,'already');
-  const nBad=_st1Count(p,'ambig')+_st1Count(p,'conflict')+_st1Count(p,'dupList');
-  const total=nLink+nNew;
-  const lbl={link:'✓ موجود ← يُضاف', new:'＋ جديد ← يُنشأ ويُضاف', already:'✓ مضاف سابقاً', ambig:'⚠️ لم يُضف', conflict:'⚠️ لم يُضف', dupList:'⚠️ لم يُضف'};
-  const col={link:'var(--present)', new:'#3b82f6', already:'var(--text3)', ambig:'var(--accent4)', conflict:'var(--accent4)', dupList:'var(--accent4)'};
-  let h='<div class="info-box">🎓 <b>'+esc(p.stage.name)+'</b> · المواد العملية فقط: '+p.subs.map(function(s){return esc(s.name)+' 🔬';}).join('، ')
-    +'<br>الطالب الموجود في المرحلة يُربط بالكروب كما هو (لا تتغير بياناته ولا رقمه ولا باركوده)، والاسم غير الموجود يُضاف طالباً جديداً للمرحلة الأولى.</div>';
-  if(nBad) h+='<div class="warn-box">⚠️ '+nBad+' اسم لن يُضاف — راجع الأسماء المعلّمة أدناه.</div>';
-  h+='<div class="imp-list">';
-  p.groups.forEach(function(g){
-    const c=function(st){ return g.rows.filter(function(r){return r.st===st;}).length; };
-    h+='<div class="imp-row"><div class="imp-h"><b>'+esc(g.name)+'</b>'+(g.ex?'<span class="pv-res up">موجود — يُحدَّث</span>':'<span class="pv-res next">سيُنشأ</span>')+'<span class="ad-count">'+g.rows.length+' اسم</span></div>'
-      +'<div class="imp-meta">'
-        +(c('link')?'<span class="ad-n p">✓ '+c('link')+' موجود في المرحلة</span>':'')
-        +(c('new')?'<span class="ad-n l">＋ '+c('new')+' جديد</span>':'')
-        +(c('already')?'<span class="ad-n" style="background:var(--glass3);color:var(--text2)">'+c('already')+' مضاف سابقاً</span>':'')
-        +((c('ambig')+c('conflict')+c('dupList'))?'<span class="ad-n a">⚠️ '+(c('ambig')+c('conflict')+c('dupList'))+' لن يُضاف</span>':'')
-      +'</div>';
-    if(g.extra) h+='<div class="imp-warn">ℹ️ في هذا الكروب حالياً '+g.extra+' طالب غير موجود في القائمة — يبقون كما هم.</div>';
-    h+='<details class="imp-names"'+((c('ambig')+c('conflict')+c('dupList'))?' open':'')+'><summary>عرض الأسماء</summary><ol>'
-      +g.rows.map(function(r){ return '<li>'+esc(r.name)+' <small style="color:'+col[r.st]+';font-weight:700">'+lbl[r.st]+(r.note?' — '+esc(r.note):'')+'</small></li>'; }).join('')
-      +'</ol></details></div>';
-  });
-  h+='</div>';
-  openModal('📥 استدعاء أسماء كروبات المرحلة الأولى (عملي)', h, _st1Apply, total?('📥 استدعاء '+total+' اسم'):'إغلاق');
-  document.getElementById('modalOverlay').classList.add('wide');
-  if(!total) modalCallback=function(){ closeModal(); toast(nAlready?'كل الأسماء مستدعاة سابقاً ✅':'لا يوجد ما يُستدعى','i'); };
-}
-function _st1Apply(){
-  const p=_st1Plan();
-  if(p.err){ toast(p.err,'e'); closeModal(); return; }
-  const total=_st1Count(p,'link')+_st1Count(p,'new');
-  if(!total){ closeModal(); toast('لا يوجد ما يُستدعى','i'); return; }
-  if(!state.groups) state.groups=[]; if(!state.students) state.students=[];
-  let num=nextNumFor(p.stage.id,0), nNew=0, nLink=0;
-  const res=[];
-  p.groups.forEach(function(g){
-    let grp=g.ex;
-    if(!grp){ grp={id:nextId(), stageId:p.stage.id, name:g.name, subjectIds:p.subIds.slice()}; state.groups.push(grp); }
-    else p.subIds.forEach(function(i){ if(grp.subjectIds.indexOf(i)<0) grp.subjectIds.push(i); });
-    const ids=(grp.studentIds||[]).slice();
-    g.rows.forEach(function(r){
-      let sid=0;
-      if(r.st==='link'){ sid=r.sid; nLink++; }
-      else if(r.st==='new'){
-        sid=nextId();
-        state.students.push({id:sid, stageId:p.stage.id, groupId:0, name:r.name, num:num++, barcode:'ST-'+String(sid).padStart(5,'0')});
-        nNew++;
-      }
-      if(sid && ids.indexOf(sid)<0) ids.push(sid);
-    });
-    if(ids.length) grp.studentIds=ids;
-    res.push(g.name+': '+_sgMembers(grp).length);
-  });
-  _accOpen.add('groups');
-  save(); closeModal(); renderSettings();
-  toast('✅ تم الاستدعاء — '+res.join(' · ')+(nNew?(' (جديد: '+nNew+')'):''));
-}
-// ===== [/مؤقت] نهاية قسم استدعاء كروبات المرحلة الأولى =====
-
 function renderSettings(){
   const stages=state.stages||[], groups=state.groups||[], subjects=state.subjects||[];
   const students=activeStudents();
@@ -4803,9 +4697,7 @@ function renderSettings(){
   });
   stagesHTML+='</div>';
 
-  let groupsHTML='<button class="tool-btn wide" onclick="addScopedGroup()">＋ إضافة كروب لمرحلة ومادة محددة</button>'
-    +'<button class="tool-btn wide" onclick="importStage1Groups()">📥 استدعاء اسماء كروبات المرحله الاولى</button>'   /* [مؤقت] */
-    +'<div class="settings-list">';
+  let groupsHTML='<button class="tool-btn wide" onclick="addScopedGroup()">＋ إضافة كروب لمرحلة ومادة محددة</button><div class="settings-list">';
   if(!groups.length) groupsHTML+='<p class="muted-p">لا توجد كروبات.</p>';
   groups.forEach(function(g){
     if(_isScoped(g)){ groupsHTML+=_sgSettingsItem(g); return; }
