@@ -4843,6 +4843,37 @@ function filterSettingsStudents(rebuildGroups){
   bar.innerHTML=!_stFilter.stage ? '<div class="st-hint">💡 اختر مرحلة لإظهار أداة <b>ترقيم الطلبة</b></div>'
     : (_scopedGroup(parseInt(_stFilter.group)||0) ? '<div class="st-hint">💡 الترقيم يخص كروبات المرحلة العامة فقط، وليس كروبات المواد 🎯</div>'
     : '<button class="tool-btn" onclick="openNumberingModal()">🔢 ترقيم الطلبة</button>');
+  // [مؤقت] زر حذف طلبة المرحلة حسب الفلتر
+  if(_stFilter.stage) bar.insertAdjacentHTML('beforeend','<button class="tool-btn danger" onclick="bulkDeleteFilteredStudents()">🗑️ حذف الطلبة الظاهرين ('+uniq.size+')</button>');
+}
+
+// ===== [مؤقت] حذف طلبة مرحلة محددة حسب الفلتر الحالي (المرحلة + الكروب + البحث) =====
+function bulkDeleteFilteredStudents(){
+  const stageId=parseInt(_stFilter.stage)||0;
+  if(!stageId){ toast('اختر مرحلة أولاً','e'); return; }
+  // فقط الطلاب الظاهرون حالياً في القائمة ومن المرحلة المختارة حصراً
+  const ids=new Set();
+  document.querySelectorAll('.student-si').forEach(function(el){
+    if(el.style.display==='none') return;
+    if(el.dataset.stage!==String(stageId)) return;
+    const id=parseInt(el.dataset.id); if(id) ids.add(id);
+  });
+  const targets=(state.students||[]).filter(function(s){ return ids.has(s.id) && s.stageId===stageId && !s.graduated; });
+  if(!targets.length){ toast('لا يوجد طلاب ظاهرون لحذفهم','e'); return; }
+  const n=targets.length;
+  const scope=esc(_stageName(stageId))+(_stFilter.group?(' — '+(_stFilter.group==='0'?'غير مفروز':esc(_groupName(parseInt(_stFilter.group))))):' — كل الكروبات')+(_stFilter.q?(' — بحث: «'+esc(_stFilter.q)+'»'):'');
+  requireDeleteCode('🗑️ حذف طلبة حسب الفلتر',
+    'سيتم حذف <b>'+n+'</b> طالب نهائياً مع كل سجلات غيابهم.<br>النطاق: <b>'+scope+'</b><br>لن يتأثر أي طالب خارج هذا الفلتر.',
+    function(){
+      if(!confirm('تأكيد نهائي: حذف '+n+' طالب من '+_stageName(stageId)+'؟')) return;
+      const del=new Set(targets.map(function(s){return s.id;}));
+      const before=state.students.length;
+      state.students=state.students.filter(function(x){ return !del.has(x.id); });
+      state.attendance=(state.attendance||[]).filter(function(x){ return !del.has(x.studentId); });
+      (state.groups||[]).forEach(function(g){ if(Array.isArray(g.studentIds)) g.studentIds=g.studentIds.filter(function(v){ return !del.has(v); }); });
+      const done=before-state.students.length;
+      save(); _afterDelete(); toast('تم حذف '+done+' طالب ✅','e');
+    }, '🗑️ حذف '+n+' طالب');
 }
 
 // ===== ترقيم الطلبة =====
