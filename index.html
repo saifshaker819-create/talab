@@ -3084,11 +3084,14 @@ function persistCacheSoon(){ if(!_cacheLoaded) return; clearTimeout(_persistT); 
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='hidden' && _persistT) persistCacheNow(); });
 window.addEventListener('pagehide', function(){ if(_persistT) persistCacheNow(); });
 
+let _preSync=null;   // [استرجاع مؤقت]
 const _cacheReady=(async function(){
   let migrated=false;
   try{
     const c=await Cache.get('main');
     if(c && c.data){ state=fromRemote(c.data); _syncedN=c.baseN||null; if(c.mode==='legacy') _dbMode='legacy'; if(c.md) _metaDenied=true; }
+    // [استرجاع مؤقت] نحتفظ بنسخة الجهاز قبل أول مزامنة لاسترجاع غيابات الطلبة المحذوفين بالخطأ
+    if(c && c.data) _preSync={students:(state.students||[]).slice(), att:(state.attendance||[]).slice()};
     else{
       const old=_enc.get('_dc');           // كاش النسخة السابقة
       if(old){ state=fromRemote(old); migrated=true; }
@@ -3275,6 +3278,38 @@ function _onStateReplaced(){
 }
 
 // مستمع واحد مشترك للنظامين — يبدأ بعد تحميل الكاش حتى لا يُدمج مع حالة فارغة
+// ===== [استرجاع مؤقت] غيابات الطلبة الذين حُذفوا ثم أُعيد إدخالهم =====
+// يعمل مرة واحدة عند أول مزامنة: إذا كانت نسخة الجهاز القديمة فيها طالب حُذف من الخادم، وأُعيد إدخال طالب
+// بنفس الاسم وفي نفس المرحلة (تطابق واحد فقط)، تُنقل سجلات غياب القديم إلى الطالب الجديد. لا يمس أي شيء آخر.
+function _recoverDeletedAttendance(){
+  const pre=_preSync; _preSync=null;
+  if(!pre || !pre.att.length) return;
+  const cur=state.students||[], curIds=new Set(cur.map(function(s){return s.id;}));
+  const nk=function(stageId,name){ return stageId+'|'+_normAr(String(name||'')).replace(/\s*\/\s*/g,'/').trim(); };
+  const byKey=new Map();
+  cur.forEach(function(s){ if(s.graduated) return; const k=nk(s.stageId,s.name); byKey.set(k, byKey.has(k)?null:s); });
+  const map=new Map();   // الرقم القديم ← الطالب الجديد
+  pre.students.forEach(function(o){
+    if(o.graduated || curIds.has(o.id)) return;
+    const n=byKey.get(nk(o.stageId,o.name));
+    if(n && n.id!==o.id) map.set(o.id,n);
+  });
+  if(!map.size) return;
+  const have=new Set((state.attendance||[]).map(function(r){return r.id;}));
+  const add=[];
+  pre.att.forEach(function(r){
+    const n=map.get(r.studentId); if(!n || !r.sk) return;
+    const id=r.sk+'|'+n.id; if(have.has(id)) return; have.add(id);
+    const x=Object.assign({},r,{id:id, studentId:n.id}); delete x.lid;
+    add.push(x);
+  });
+  if(!add.length) return;
+  try{ Cache.set('recovery_'+Date.now(), {at:Date.now(), map:[...map].map(function(e){return [e[0],e[1].id];}), records:add}); }catch(e){}
+  state.attendance=(state.attendance||[]).concat(add);
+  save(); _onStateReplaced();
+  toast('♻️ تم استرجاع '+add.length+' سجل غياب لـ '+map.size+' طالب أُعيد إدخالهم','i');
+}
+
 let _syncRetry = 0;
 function startSync(){
   if(_syncStarted) return;
@@ -3282,7 +3317,7 @@ function startSync(){
   _cacheReady.then(function(){
     // لا نربط المستمع قبل اكتمال المصادقة (كان سبب عدم ظهور المراحل أحياناً)
     if(!auth.currentUser){ _syncStarted = false; return; }
-    db.ref('dentalData').on('value', function(snap){ _syncRetry=0; _onRemoteData(snap); }, function(error){
+    db.ref('dentalData').on('value', function(snap){ _syncRetry=0; _onRemoteData(snap); try{ _recoverDeletedAttendance(); }catch(e){ console.warn('recover',e); } }, function(error){
       _syncStarted = false;
       setSyncStatus('offline','غير متصل — وضع محلي');
       // إعادة ربط تلقائية (قد يصل الرفض بعد اكتمال المصادقة مباشرة)
