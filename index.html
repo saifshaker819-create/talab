@@ -6863,15 +6863,13 @@ function _formLetterHTML(title, sub, bodyHTML){
     +'<div class="f-logo"><img src="'+FORM_LOGO+'" alt=""></div>'
     +'<div class="f-en"><div class="l1">Republic of Iraq</div><div class="l2">Ministry of Higher Education &amp; Scientific Research</div><div class="l2">Thi Qar University</div><div class="l2">College of Dentistry</div></div>'
   +'</div>'
-  +'<div class="f-line"><span>العدد: <b></b></span><span>التاريخ: <b>'+dd+' / '+mm+' / '+d.getFullYear()+'</b></span></div><div class="f-pink"></div></div>'
+  +'<div class="f-line"><span></span><span>التاريخ: <b>'+dd+' / '+mm+' / '+d.getFullYear()+'</b></span></div><div class="f-pink"></div></div>'
   +'<div class="f-foot"><div class="f-box"><div class="a">العنوان : العراق – ذي قار – الناصرية – كلية طب الأسنان – قرب مستشفى الإمام الحسين (ع) التعليمي</div><div class="e">Iraq—Nassirah- College of Dentistry-Near Imam Husein Hospital &nbsp;·&nbsp; Email: dnt@utq.edu.iq</div></div></div>'
   +'<table class="f-frame"><thead><tr><td><div class="f-sp-h"></div></td></tr></thead>'
   +'<tfoot><tr><td><div class="f-sp-f"></div></td></tr></tfoot>'
   +'<tbody><tr><td class="f-content">'
     +'<div class="f-title">'+esc(title)+'</div>'+(sub?'<div class="f-sub">'+sub+'</div>':'')
     +bodyHTML
-    +'<div class="f-end"><div class="f-sign">الأستاذ الدكتور<br>مشتاق نعمة عبد السيد<br>العميد</div>'
-    +'<div class="f-copy"><u>نسخة منه :</u><ul><li>مكتب السيد معاون العميد للشؤون العلمية ... للتفضل بالاطلاع مع التقدير.</li><li>الصادرة.</li><li>ملفات الطلبة.</li></ul><div class="f-prep">م. م اثمار جابر</div></div></div>'
   +'</td></tr></tbody></table>'
   +'</body></html>';
 }
@@ -6981,7 +6979,7 @@ function _formPageShell(doc){
       +'<div class="f-logo"><img src="'+FORM_LOGO+'" alt=""></div>'
       +'<div class="f-en"><div class="l1">Republic of Iraq</div><div class="l2">Ministry of Higher Education &amp; Scientific Research</div><div class="l2">Thi Qar University</div><div class="l2">College of Dentistry</div></div>'
     +'</div>'
-    +'<div class="f-line"><span>العدد: <b></b></span><span>التاريخ: <b>'+dd+' / '+mm+' / '+d.getFullYear()+'</b></span></div><div class="f-pink"></div></div>'
+    +'<div class="f-line"><span></span><span>التاريخ: <b>'+dd+' / '+mm+' / '+d.getFullYear()+'</b></span></div><div class="f-pink"></div></div>'
     +'<div class="pc"></div><div class="f-pno"></div>'
     +'<div class="f-foot"><div class="f-box"><div class="a">العنوان : العراق – ذي قار – الناصرية – كلية طب الأسنان – قرب مستشفى الإمام الحسين (ع) التعليمي</div><div class="e">Iraq—Nassirah- College of Dentistry-Near Imam Husein Hospital &nbsp;·&nbsp; Email: dnt@utq.edu.iq</div></div></div>';
   doc.getElementById('pages').appendChild(pg);
@@ -7025,8 +7023,7 @@ function _formPaginate(doc, spec){
   const pages=doc.querySelectorAll('.pg');
   if(pages.length>1) pages.forEach(function(p,i){ p.querySelector('.f-pno').textContent='صفحة '+(i+1)+' من '+pages.length; });
 }
-const _FORM_END='<div class="f-sign">الأستاذ الدكتور<br>مشتاق نعمة عبد السيد<br>العميد</div>'
-  +'<div class="f-copy"><u>نسخة منه :</u><ul><li>مكتب السيد معاون العميد للشؤون العلمية ... للتفضل بالاطلاع مع التقدير.</li><li>الصادرة.</li><li>ملفات الطلبة.</li></ul><div class="f-prep">م. م اثمار جابر</div></div>';
+const _FORM_END='';
 function printWarningsForm(){
   const ix=adIndex(), pairs=adWarnPairs(ix);
   if(!pairs.length){ toast('لا يوجد طلاب لديهم تنبيه أو إنذار ضمن الفلتر الحالي','e'); return; }
