@@ -6939,6 +6939,7 @@ function _formPagesDoc(title){
   +'.f-box{height:100%;border:1px solid #002060;border-radius:4mm;background:radial-gradient(ellipse at center,#e5f4f8 0%,#bfe3ee 45%,#4bacc6 100%);box-shadow:1mm 1mm 1.5mm rgba(37,85,99,.45);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:1.5mm 4mm}'
   +'.f-box .a{font-weight:800;font-size:11.5pt;line-height:1.45}'
   +'.f-box .e{direction:ltr;font-weight:700;font-size:9.5pt;font-family:Arial,sans-serif;margin-top:.8mm}'
+  +'.f-hr{position:absolute;left:11mm;right:11mm;bottom:21mm;border-top:2px solid #000}'
   +'.f-pno{position:absolute;bottom:26mm;left:11mm;font-size:8.5pt;font-weight:700;color:#333;z-index:2}'
   +'.f-wm{position:absolute;top:148mm;left:50%;width:125mm;height:125mm;transform:translate(-50%,-42%);opacity:.09;z-index:0;pointer-events:none}'
   +'.f-wm img{width:100%;height:100%;object-fit:contain}'
@@ -6981,7 +6982,7 @@ function _formPageShell(doc){
     +'</div>'
     +'<div class="f-line"><span></span><span>التاريخ: <b>'+dd+' / '+mm+' / '+d.getFullYear()+'</b></span></div><div class="f-pink"></div></div>'
     +'<div class="pc"></div><div class="f-pno"></div>'
-    +'<div class="f-foot"><div class="f-box"><div class="a">العنوان : العراق – ذي قار – الناصرية – كلية طب الأسنان – قرب مستشفى الإمام الحسين (ع) التعليمي</div><div class="e">Iraq—Nassirah- College of Dentistry-Near Imam Husein Hospital &nbsp;·&nbsp; Email: dnt@utq.edu.iq</div></div></div>';
+    +'<div class="f-foot"><div class="f-hr"></div></div>';
   doc.getElementById('pages').appendChild(pg);
   return pg.querySelector('.pc');
 }
@@ -7023,7 +7024,7 @@ function _formPaginate(doc, spec){
   const pages=doc.querySelectorAll('.pg');
   if(pages.length>1) pages.forEach(function(p,i){ p.querySelector('.f-pno').textContent='صفحة '+(i+1)+' من '+pages.length; });
 }
-const _FORM_END='';
+const _FORM_END='<div class="f-sign">التوقيع</div>';
 function printWarningsForm(){
   const ix=adIndex(), pairs=adWarnPairs(ix);
   if(!pairs.length){ toast('لا يوجد طلاب لديهم تنبيه أو إنذار ضمن الفلتر الحالي','e'); return; }
