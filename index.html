@@ -7029,7 +7029,7 @@ function printWarningsForm(){
   if(!pairs.length){ toast('لا يوجد طلاب لديهم تنبيه أو إنذار ضمن الفلتر الحالي','e'); return; }
   const B=_warnStudentBlocks(pairs), wc=warnCfg();
   const hasG=B.some(function(b){ return !!b.st.groupId; });
-  const intro='<div class="f-title">م / قائمة الطلبة المنذَرين بسبب الغياب</div>'
+  const intro='<div class="f-title">تقرير غيابات الطلبة</div>'
     +'<div class="f-sub">السنة الدراسية '+esc(academicYear())+' · '+esc(adFilterText(ix))+' · عدد الطلبة: '+B.length+'</div>'
     +'<div class="f-rule">النسبة = ساعات الغياب ÷ ساعات المادة في السنة ('+wc.weeks+' أسبوعاً) · النظري ساعة والعملي ساعتان · ع = غياب عملي</div>';
   const colgroup='<colgroup><col style="width:9mm"><col style="width:'+(hasG?29:34)+'mm"><col style="width:18mm">'+(hasG?'<col style="width:15mm">':'')
@@ -7045,7 +7045,7 @@ function printWarningsForm(){
         +'<td class="w">'+esc(s.name)+'</td><td class="lv lv'+s.lv+'">'+_WARN_NAME[s.lv]+'</td><td class="ab">'+abs+'</td><td><b>'+fmtPct(warnShowPct(s.lv,s.pct))+'</b></td><td class="dt">'+esc(s.dates.join('‏، '))+'</td></tr>';
     }).join('')+'</tbody>';
   });
-  _printHTML(_formPagesDoc('م / قائمة الطلبة المنذَرين بسبب الغياب'), function(win){ _formPaginate(win.document,{intro:intro, table:{colgroup:colgroup, head:head, units:units}, end:_FORM_END}); });
+  _printHTML(_formPagesDoc('تقرير غيابات الطلبة'), function(win){ _formPaginate(win.document,{intro:intro, table:{colgroup:colgroup, head:head, units:units}, end:_FORM_END}); });
 }
 
 // ===== تفاصيل طالب / محاضرة =====
