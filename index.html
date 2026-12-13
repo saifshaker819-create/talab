@@ -7448,6 +7448,7 @@ function openReportSettings(){
       save(); closeModal(); toast('تم حفظ الكليشة وجملة التوقيع ✅');
     }, '💾 حفظ');
   document.getElementById('modalOverlay').classList.add('rt-modal');
+  setTimeout(function(){ const a=document.activeElement; if(a && a.classList && a.classList.contains('rt-sel')) a.blur(); },150);
   const dp=document.querySelector('#modalBody .rt-dtprev'), se=document.getElementById('rtSign');
   if(dp && se) se.parentNode.appendChild(dp);
   _rtBind('rtHead'); _rtBind('rtSign');
@@ -7910,8 +7911,10 @@ function downloadStudentBarcode(){
 <!-- ===== PROTECTION: منع كليك يمين والاختصارات (بدون كشف DevTools) ===== -->
 <script>
 (function(){
+  // محرّر النص المنسَّق (الكليشة/التوقيع) يُعامَل مثل حقول الإدخال: تحديد ونسخ ولصق وقائمة الضغط المطوّل
+  function _inEdit(n){ if(n && n.nodeType!==1) n=n.parentNode; return !!(n && n.closest && n.closest('[contenteditable="true"]')); }
   // 1. منع كليك يمين
-  document.addEventListener('contextmenu',function(e){e.preventDefault();return false;},true);
+  document.addEventListener('contextmenu',function(e){ if(_inEdit(e.target)) return true; e.preventDefault();return false;},true);
   // 2. منع اختصارات الكيبورد
   document.addEventListener('keydown',function(e){
     const k=(e.key||'').toLowerCase();
@@ -7924,12 +7927,12 @@ function downloadStudentBarcode(){
   document.addEventListener('dragstart',function(e){e.preventDefault();return false;},true);
   // 4. منع تحديد النص خارج حقول الإدخال
   document.addEventListener('selectstart',function(e){
-    if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return true;
+    if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||_inEdit(e.target)) return true;
     e.preventDefault();return false;
   },true);
   // 5. منع النسخ خارج حقول الإدخال
   document.addEventListener('copy',function(e){
-    if(document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA')) return true;
+    if(document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA'||_inEdit(document.activeElement))) return true;
     e.clipboardData&&e.clipboardData.setData('text/plain','');
     e.preventDefault();return false;
   },true);
