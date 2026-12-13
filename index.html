@@ -945,6 +945,29 @@ body:not(.light-mode) .wb-3{color:#fff}
 .promo-summary .ok{background:rgba(16,185,129,.15);color:var(--present)}
 .promo-summary .bad{background:rgba(239,68,68,.12);color:var(--absent)}
 .modal-overlay.wide .modal{max-width:620px}
+/* محرّر الكليشة والتوقيع */
+.modal-overlay.rt-modal .modal{max-width:min(860px,100%)}
+.rt-wrap{margin-top:14px}
+.rt-lbl{font-weight:800;font-size:13.5px;color:var(--text2);margin-bottom:6px}
+.rt-tb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px;background:var(--bg3);border:1.5px solid var(--border);border-bottom:none;border-radius:10px 10px 0 0}
+.rt-sel{height:32px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-family:'Tajawal',sans-serif;font-size:13px;padding:0 6px;cursor:pointer}
+.rt-font{width:140px}.rt-size{width:72px}
+.rt-b{position:relative;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:15px;cursor:pointer;padding:0;font-family:Arial,sans-serif;user-select:none}
+.rt-b:hover{border-color:var(--admin-accent,#6366f1)}
+.rt-b.on{background:var(--admin-accent,#6366f1);color:#fff;border-color:transparent}
+.rt-b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.rt-clr{font-weight:800;text-decoration:underline;text-decoration-thickness:3px}
+.rt-clr input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.rt-sep{width:1px;height:22px;background:var(--border);margin:0 3px}
+.rt-paper{background:#e5e7eb;border:1.5px solid var(--border);border-radius:0 0 10px 10px;padding:12px;overflow-x:auto}
+.rt{font-family:"Tajawal",Arial,Tahoma,sans-serif;font-size:13pt;line-height:1.6;font-weight:400;font-style:normal;color:#000;text-align:right;overflow-wrap:anywhere}
+.rt div,.rt p{margin:0}.rt b,.rt strong{font-weight:700}
+.rt-ed{box-sizing:content-box;background:#fff;min-height:1.6em;padding:3mm 0;margin:0 auto;outline:1px dashed #94a3b8;outline-offset:0;cursor:text;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+#rtSign.rt-ed{margin:0 auto 0 0}
+.rt-ed:focus{outline:2px solid var(--admin-accent,#6366f1)}
+.rt-ed:empty::before{content:attr(data-ph);color:#9ca3af;pointer-events:none}
+.rt-dtprev{box-sizing:content-box;margin:0 auto 0 0;text-align:center;font-weight:800;font-size:12pt;color:#000;font-family:'Tajawal',Arial,sans-serif;padding-top:1.5mm;opacity:.75}
+.rt-dtprev b{font-weight:600;font-family:Arial,sans-serif}
 .modal{max-height:calc(100vh - 32px);display:flex;flex-direction:column}
 #modalBody{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;padding:2px}
 .modal-actions{flex-shrink:0}
@@ -1861,6 +1884,15 @@ body:not(.light-mode) .hi-rows .hi-row.is-leave{background:rgba(96,165,250,.26);
           <div class="asd-item-sub">عدد أسابيع الدوام ونسب التنبيه والإنذار الأول والنهائي</div>
         </div>
         <div class="asd-item-icon">📊</div>
+      </button>
+
+      <!-- كليشة التقرير وجملة التوقيع -->
+      <button class="asd-item" onclick="closeAdminSettings();openReportSettings()">
+        <div class="asd-item-info">
+          <div class="asd-item-label">كليشة التقرير وجملة التوقيع</div>
+          <div class="asd-item-sub">رأس تقرير الإنذارات المطبوع (خط · حجم · محاذاة · خط تحت الكلمات) وجملة التوقيع أسفله</div>
+        </div>
+        <div class="asd-item-icon">📝</div>
       </button>
 
       <!-- استيراد قوائم الطلبة -->
@@ -3419,7 +3451,7 @@ setInterval(updateClock,1000); updateClock();
 // ===== MODAL =====
 let modalCallback=null;
 function openModal(title,bodyHTML,callback,confirmText){
-  document.getElementById('modalOverlay').classList.remove('wide');
+  document.getElementById('modalOverlay').classList.remove('wide','rt-modal');
   document.getElementById('modalConfirmBtn').textContent=confirmText||'حفظ';
   document.querySelector('#modalOverlay .btn-cancel').style.display='';
   document.getElementById('modalTitle').textContent=title;
@@ -3429,7 +3461,7 @@ function openModal(title,bodyHTML,callback,confirmText){
   const first=document.querySelector('#modalBody input,#modalBody select');
   if(first) setTimeout(()=>first.focus(),100);
 }
-function closeModal(){ const o=document.getElementById('modalOverlay'); o.classList.remove('open','wide'); modalCallback=null; }
+function closeModal(){ const o=document.getElementById('modalOverlay'); o.classList.remove('open','wide','rt-modal'); modalCallback=null; }
 document.getElementById('modalConfirmBtn').onclick=()=>{ if(modalCallback) modalCallback(); };
 
 // ===== TABS =====
@@ -6914,10 +6946,10 @@ function _warnStudentBlocks(pairs){
   return out;
 }
 // ===== الطباعة الرسمية: صفحات A4 مقسّمة بالقياس — الترويسة والتذييل في كل صفحة، والتوقيع دائماً أسفل الصفحة الأخيرة =====
-function _formPagesDoc(title){
+function _formPagesDoc(title, preload){
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(title)+'</title>'
   +'<meta name="viewport" content="width=device-width,initial-scale=1">'
-  +'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">'
+  +'<link rel="stylesheet" href="'+RT_FONTS_URL+'">'
   +'<style>'
   +'@page{size:A4 portrait;margin:0}'
   +'*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
@@ -6969,10 +7001,16 @@ function _formPagesDoc(title){
   +'.f-copy u{font-weight:800;font-size:11pt}'
   +'.f-copy ul{margin:1.5mm 6mm 0 0;padding:0 4mm 0 0}.f-copy li{margin:.6mm 0}'
   +'.f-prep{margin-top:3mm;font-weight:800;font-size:11pt}'
-  +'</style></head><body><div id="pages"></div></body></html>';
+  // الكليشة والتوقيع — نص منسَّق من الإعدادات (نفس قياسات المحرّر)
+  +RT_BASE_CSS
+  +'.f-cl{margin:0 0 1.5mm}'
+  +'.f-sg{width:'+RT_SIGN_W+';margin-right:auto}'
+  +'.f-sg .f-dt{text-align:center;font-weight:800;font-size:12pt;margin-top:1.5mm}'
+  +'.f-sg .f-dt b{font-weight:600;font-family:Arial,sans-serif}'
+  +'.f-pre{position:absolute;left:-9999px;top:0;width:188mm;visibility:hidden}'
+  +'</style></head><body>'+(preload?'<div class="f-pre" aria-hidden="true">'+preload+'</div>':'')+'<div id="pages"></div></body></html>';
 }
 function _formPageShell(doc){
-  const d=new Date(), dd=String(d.getDate()).padStart(2,'0'), mm=String(d.getMonth()+1).padStart(2,'0');
   const pg=doc.createElement('div'); pg.className='pg';
   pg.innerHTML='<div class="f-wm"><img src="'+FORM_LOGO+'" alt=""></div>'
     +'<div class="f-head"><div class="f-top">'
@@ -6980,7 +7018,7 @@ function _formPageShell(doc){
       +'<div class="f-logo"><img src="'+FORM_LOGO+'" alt=""></div>'
       +'<div class="f-en"><div class="l1">Republic of Iraq</div><div class="l2">Ministry of Higher Education &amp; Scientific Research</div><div class="l2">Thi Qar University</div><div class="l2">College of Dentistry</div></div>'
     +'</div>'
-    +'<div class="f-line"><span></span><span>التاريخ: <b>'+dd+' / '+mm+' / '+d.getFullYear()+'</b></span></div><div class="f-pink"></div></div>'
+    +'<div class="f-line"><span>&nbsp;</span><span>&nbsp;</span></div><div class="f-pink"></div></div>'
     +'<div class="pc"></div><div class="f-pno"></div>'
     +'<div class="f-foot"><div class="f-hr"></div></div>';
   doc.getElementById('pages').appendChild(pg);
@@ -7024,13 +7062,20 @@ function _formPaginate(doc, spec){
   const pages=doc.querySelectorAll('.pg');
   if(pages.length>1) pages.forEach(function(p,i){ p.querySelector('.f-pno').textContent='صفحة '+(i+1)+' من '+pages.length; });
 }
-const _FORM_END='<div class="f-sign">التوقيع</div>';
+// أسفل التقرير: جملة التوقيع (من الإعدادات) وتحتها التاريخ
+function _formEndHTML(){
+  const d=new Date(), dd=String(d.getDate()).padStart(2,'0'), mm=String(d.getMonth()+1).padStart(2,'0');
+  const sg=reportCfg().sign;
+  return '<div class="f-sg">'+(rtIsEmpty(sg)?'':'<div class="rt">'+sg+'</div>')
+    +'<div class="f-dt">التاريخ: <b>'+dd+' / '+mm+' / '+d.getFullYear()+'</b></div></div>';
+}
 function printWarningsForm(){
   const ix=adIndex(), pairs=adWarnPairs(ix);
   if(!pairs.length){ toast('لا يوجد طلاب لديهم تنبيه أو إنذار ضمن الفلتر الحالي','e'); return; }
   const B=_warnStudentBlocks(pairs), wc=warnCfg();
   const hasG=B.some(function(b){ return !!b.st.groupId; });
-  const intro='<div class="f-title">تقرير غيابات الطلبة</div>'
+  const rc=reportCfg();
+  const intro=(rtIsEmpty(rc.head)?'':'<div class="f-cl rt">'+rc.head+'</div>')
     +'<div class="f-sub">السنة الدراسية '+esc(academicYear())+' · '+esc(adFilterText(ix))+' · عدد الطلبة: '+B.length+'</div>'
     +'<div class="f-rule">النسبة = ساعات الغياب ÷ ساعات المادة في السنة ('+wc.weeks+' أسبوعاً) · النظري ساعة والعملي ساعتان · ع = غياب عملي</div>';
   const colgroup='<colgroup><col style="width:9mm"><col style="width:'+(hasG?29:34)+'mm"><col style="width:18mm">'+(hasG?'<col style="width:15mm">':'')
@@ -7046,7 +7091,8 @@ function printWarningsForm(){
         +'<td class="w">'+esc(s.name)+'</td><td class="lv lv'+s.lv+'">'+_WARN_NAME[s.lv]+'</td><td class="ab">'+abs+'</td><td><b>'+fmtPct(warnShowPct(s.lv,s.pct))+'</b></td><td class="dt">'+esc(s.dates.join('‏، '))+'</td></tr>';
     }).join('')+'</tbody>';
   });
-  _printHTML(_formPagesDoc('تقرير غيابات الطلبة'), function(win){ _formPaginate(win.document,{intro:intro, table:{colgroup:colgroup, head:head, units:units}, end:_FORM_END}); });
+  const end=_formEndHTML();
+  _printHTML(_formPagesDoc('تقرير غيابات الطلبة', rc.head+rc.sign), function(win){ _formPaginate(win.document,{intro:intro, table:{colgroup:colgroup, head:head, units:units}, end:end}); });
 }
 
 // ===== تفاصيل طالب / محاضرة =====
@@ -7213,6 +7259,202 @@ function openWarnSettings(){
       _meta().warn={weeks:w, t1:t1, t2:t2, t3:t3};
       save(); closeModal(); renderAdmin(); toast('تم حفظ إعدادات الإنذارات ✅');
     }, '💾 حفظ');
+}
+
+// ===== كليشة رأس التقرير وجملة التوقيع (لوحة المعاون) — محرّر نص منسَّق مثل الوورد =====
+// القياسات بالـ mm/pt مطابقة لصفحة الطباعة، فما يظهر في المحرّر يُطبع كما هو
+const RT_FONTS_URL='https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Cairo:wght@400;700&family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Kufi+Arabic:wght@400;700&display=swap';
+const RT_FONTS=[['Tajawal','تجوال'],['Cairo','القاهرة'],['Amiri','أميري'],['Noto Naskh Arabic','نسخ'],['Noto Kufi Arabic','كوفي'],['Simplified Arabic','Simplified Arabic'],['Traditional Arabic','Traditional Arabic'],['Arial','Arial'],['Times New Roman','Times New Roman']];
+const RT_SIZES=[8,9,10,11,12,13,14,15,16,18,20,22,24,26,28,32,36];
+const RT_PAGE_W='188mm', RT_SIGN_W='80mm';
+const RT_BASE_CSS='.rt{font-family:"Tajawal",Arial,Tahoma,sans-serif;font-size:13pt;line-height:1.6;font-weight:400;font-style:normal;color:#000;text-align:right;overflow-wrap:anywhere}'
+  +'.rt div,.rt p{margin:0}.rt b,.rt strong{font-weight:700}';
+const RT_SIGN_DEF='<div style="text-align: center;"><b>مدير شؤون الطلبة والتسجيل</b></div>';
+function reportCfg(){
+  const r=(state.meta&&state.meta.report)||{};
+  return {head:typeof r.head==='string'?rtClean(r.head):'', sign:typeof r.sign==='string'?rtClean(r.sign):RT_SIGN_DEF};
+}
+function rtIsEmpty(html){
+  if(!html) return true;
+  const d=document.createElement('div'); d.innerHTML=html;
+  return !d.textContent.replace(/[\s ​-‏]/g,'');
+}
+// تنظيف HTML: وسوم التنسيق فقط + خصائص نمط محددة — لا سكربتات ولا روابط ولا صور
+const _RT_TAGS={B:1,STRONG:1,I:1,EM:1,U:1,S:1,STRIKE:1,SPAN:1,DIV:1,P:1,BR:1,FONT:1,SUB:1,SUP:1};
+const _RT_DROP={SCRIPT:1,STYLE:1,IFRAME:1,OBJECT:1,EMBED:1,LINK:1,META:1,TITLE:1,HEAD:1,SVG:1,MATH:1,TEMPLATE:1,NOSCRIPT:1,IMG:1,VIDEO:1,AUDIO:1,INPUT:1,TEXTAREA:1,SELECT:1,BUTTON:1,FORM:1};
+const _RT_PROPS=['font-size','font-family','font-weight','font-style','text-decoration-line','text-align','color','line-height'];
+const _RT_LEGACY_PT={1:7.5,2:10,3:12,4:13.5,5:18,6:24,7:36};
+function rtClean(html){
+  if(!html) return '';
+  const doc=new DOMParser().parseFromString('<div id="r">'+html+'</div>','text/html'), root=doc.getElementById('r');
+  if(!root) return '';
+  const walk=function(el){
+    [].slice.call(el.childNodes).forEach(function(n){
+      if(n.nodeType===3) return;
+      if(n.nodeType!==1){ n.remove(); return; }
+      const tag=n.tagName.toUpperCase();
+      if(_RT_DROP[tag]){ n.remove(); return; }
+      walk(n);
+      if(!_RT_TAGS[tag]){ while(n.firstChild) el.insertBefore(n.firstChild,n); n.remove(); return; }
+      const src=n.style, out=doc.createElement('span').style;
+      _RT_PROPS.forEach(function(p){ const v=src.getPropertyValue(p); if(v) out.setProperty(p, v); });
+      if(!out.getPropertyValue('text-decoration-line')){ const td=src.getPropertyValue('text-decoration'); if(/underline|line-through/.test(td)) out.setProperty('text-decoration-line', (td.match(/underline|line-through/g)||[]).join(' ')); }
+      let keep=tag;
+      if(tag==='FONT'){
+        const f=n.getAttribute('face'), c=n.getAttribute('color'), z=parseInt(n.getAttribute('size'));
+        if(f) out.setProperty('font-family', f.replace(/[;<>{}"]/g,''));
+        if(c && /^#?[0-9a-z]+$/i.test(c)) out.setProperty('color', c);
+        if(_RT_LEGACY_PT[z]) out.setProperty('font-size', _RT_LEGACY_PT[z]+'pt');
+        keep='SPAN';
+      }
+      const al=n.getAttribute('align'); if(al && /^(left|right|center|justify)$/i.test(al)) out.setProperty('text-align', al.toLowerCase());
+      if(/url\(|expression/i.test(out.cssText)) out.cssText='';
+      const nn=doc.createElement(keep);
+      if(out.cssText) nn.setAttribute('style', out.cssText);
+      while(n.firstChild) nn.appendChild(n.firstChild);
+      el.replaceChild(nn,n);
+    });
+  };
+  walk(root);
+  // span فارغ بلا نمط = لا قيمة له
+  [].slice.call(root.querySelectorAll('span:not([style])')).forEach(function(sp){ while(sp.firstChild) sp.parentNode.insertBefore(sp.firstChild,sp); sp.remove(); });
+  return root.innerHTML.trim();
+}
+function _rtLoadFonts(){
+  if(document.getElementById('rtFontsLink')) return;
+  const l=document.createElement('link'); l.id='rtFontsLink'; l.rel='stylesheet'; l.href=RT_FONTS_URL; document.head.appendChild(l);
+}
+function _rtEditorHTML(id, label, html, w){
+  const fo=RT_FONTS.map(function(f){ return '<option value="'+f[0]+'" style="font-family:\''+f[0]+'\'">'+f[1]+'</option>'; }).join('');
+  const so=RT_SIZES.map(function(z){ return '<option value="'+z+'">'+z+'</option>'; }).join('');
+  const b=function(c,t,ttl){ return '<button type="button" class="rt-b" data-c="'+c+'" title="'+ttl+'" onmousedown="event.preventDefault()" onclick="rtCmd(\''+id+'\',\''+c+'\')">'+t+'</button>'; };
+  return '<div class="rt-wrap"><div class="rt-lbl">'+label+'</div>'
+    +'<div class="rt-tb">'
+      +'<select class="rt-sel rt-font" id="'+id+'-font" title="نوع الخط" onchange="rtCmd(\''+id+'\',\'font\',this.value)"><option value="">الخط</option>'+fo+'</select>'
+      +'<select class="rt-sel rt-size" id="'+id+'-size" title="حجم الخط (pt)" onchange="rtCmd(\''+id+'\',\'size\',this.value)"><option value="">الحجم</option>'+so+'</select>'
+      +'<span class="rt-sep"></span>'
+      +b('bold','<b>B</b>','عريض')+b('italic','<i style="font-family:serif">I</i>','مائل')+b('underline','<u>U</u>','خط تحت الكلمات')
+      +'<label class="rt-b rt-clr" title="لون الخط" onmousedown="_rtSaveSel(\''+id+'\')">A<input type="color" value="#000000" onchange="rtCmd(\''+id+'\',\'color\',this.value)"></label>'
+      +'<span class="rt-sep"></span>'
+      +b('justifyRight','<svg viewBox="0 0 16 16"><path d="M2 3h12M6 6.5h8M2 10h12M6 13.5h8"/></svg>','محاذاة لليمين')
+      +b('justifyCenter','<svg viewBox="0 0 16 16"><path d="M2 3h12M4 6.5h8M2 10h12M4 13.5h8"/></svg>','توسيط')
+      +b('justifyLeft','<svg viewBox="0 0 16 16"><path d="M2 3h12M2 6.5h8M2 10h12M2 13.5h8"/></svg>','محاذاة لليسار')
+      +b('justifyFull','<svg viewBox="0 0 16 16"><path d="M2 3h12M2 6.5h12M2 10h12M2 13.5h12"/></svg>','ضبط')
+      +'<span class="rt-sep"></span>'
+      +b('undo','↶','تراجع')+b('redo','↷','إعادة')+b('removeFormat','✕','مسح التنسيق من المحدد')
+    +'</div>'
+    +'<div class="rt-paper"><div class="rt rt-ed" id="'+id+'" contenteditable="true" dir="rtl" spellcheck="false" style="width:'+w+'" data-ph="'+(id==='rtHead'?'اكتب الكليشة هنا…':'اكتب جملة التوقيع هنا…')+'">'+html+'</div></div>'
+  +'</div>';
+}
+const _rtRange={};
+function _rtSaveSel(id){
+  const ed=document.getElementById(id), sel=window.getSelection();
+  if(ed && sel.rangeCount && ed.contains(sel.getRangeAt(0).commonAncestorContainer)) _rtRange[id]=sel.getRangeAt(0).cloneRange();
+}
+function _rtRestore(id){
+  const ed=document.getElementById(id); if(!ed) return null;
+  const cur=window.getSelection();
+  // التحديد الحالي داخل المحرّر هو الأحدث — لا يُستبدل بالمحفوظ
+  if(cur.rangeCount && ed.contains(cur.getRangeAt(0).commonAncestorContainer) && document.activeElement===ed) return ed;
+  ed.focus();
+  const r=_rtRange[id];
+  if(r && ed.contains(r.commonAncestorContainer)){ const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+  return ed;
+}
+// عرض خط/حجم موضع المؤشر في القوائم
+function _rtSync(id){
+  const ed=document.getElementById(id), sel=window.getSelection(); if(!ed || !sel.rangeCount) return;
+  let n=sel.anchorNode; if(!n || !ed.contains(n)) return;
+  if(n.nodeType===3) n=n.parentNode;
+  const cs=getComputedStyle(n);
+  const fam=cs.fontFamily.split(',')[0].replace(/["']/g,'').trim();
+  const fs=document.getElementById(id+'-font'), zs=document.getElementById(id+'-size');
+  if(fs) fs.value=RT_FONTS.some(function(f){return f[0]===fam;})?fam:'';
+  if(zs){ const pt=Math.round(parseFloat(cs.fontSize)*0.75*2)/2; zs.value=RT_SIZES.indexOf(pt)>=0?String(pt):''; }
+  ed.parentNode.parentNode.querySelectorAll('.rt-b[data-c]').forEach(function(bt){
+    const c=bt.getAttribute('data-c'); let on=false;
+    if(/^(bold|italic|underline|justify)/.test(c)){ try{ on=document.queryCommandState(c); }catch(e){} }
+    bt.classList.toggle('on', on);
+  });
+}
+document.addEventListener('selectionchange',function(){
+  const a=document.activeElement;
+  if(a && a.classList && a.classList.contains('rt-ed')){ _rtSaveSel(a.id); _rtSync(a.id); }
+});
+function rtCmd(id, c, v){
+  const ed=_rtRestore(id); if(!ed) return;
+  const sel=window.getSelection();
+  try{ document.execCommand('styleWithCSS',false,false); }catch(e){}
+  if(c==='size' || c==='font'){
+    if(!v) return;
+    if(!sel.rangeCount || sel.isCollapsed){ toast('حدّد الكلمات أو السطر أولاً ثم اختر '+(c==='size'?'الحجم':'الخط'),'e'); _rtSync(id); return; }
+    // الحجم بالنقطة (pt) بدقة: علامة مؤقتة ثم تُستبدل بـ span
+    document.execCommand(c==='size'?'fontSize':'fontName', false, c==='size'?'7':'__rt__');
+    const prop=c==='size'?'font-size':'font-family', val=c==='size'?v+'pt':"'"+v+"'";
+    const marks=ed.querySelectorAll(c==='size'?'font[size="7"],[style*="xxx-large"]':'font[face="__rt__"],[style*="__rt__"]');
+    let first=null, last=null;
+    marks.forEach(function(f){
+      let sp=f;
+      if(f.tagName==='FONT'){
+        sp=document.createElement('span');
+        if(f.getAttribute('color')) sp.style.color=f.getAttribute('color');
+        if(c==='size' && f.getAttribute('face')) sp.style.fontFamily=f.getAttribute('face');
+        if(c==='font' && f.getAttribute('size') && _RT_LEGACY_PT[f.getAttribute('size')]) sp.style.fontSize=_RT_LEGACY_PT[f.getAttribute('size')]+'pt';
+        while(f.firstChild) sp.appendChild(f.firstChild);
+        f.parentNode.replaceChild(sp,f);
+      }
+      sp.style.setProperty(prop, val);
+      // إزالة القيمة القديمة من الداخل حتى يسري الجديد على الكل
+      sp.querySelectorAll('[style]').forEach(function(x){ x.style.removeProperty(c==='size'?'font-size':'font-family'); if(!x.getAttribute('style')) x.removeAttribute('style'); });
+      sp.querySelectorAll(c==='size'?'font[size]':'font[face]').forEach(function(x){ x.removeAttribute(c==='size'?'size':'face'); });
+      if(!first) first=sp; last=sp;
+    });
+    if(first){ const r=document.createRange(); r.setStartBefore(first); r.setEndAfter(last); sel.removeAllRanges(); sel.addRange(r); }
+  } else if(c==='color'){
+    if(sel.isCollapsed){ toast('حدّد الكلمات أولاً ثم اختر اللون','e'); return; }
+    document.execCommand('foreColor', false, v);
+  } else {
+    document.execCommand(c, false, null);
+  }
+  _rtSaveSel(id); _rtSync(id);
+}
+function _rtBind(id){
+  const ed=document.getElementById(id); if(!ed) return;
+  try{ document.execCommand('defaultParagraphSeparator',false,'div'); }catch(e){}
+  // اللصق من الوورد/المواقع: يُنظَّف ويبقى التنسيق المسموح فقط
+  ed.addEventListener('paste',function(e){
+    const cd=e.clipboardData; if(!cd) return;
+    e.preventDefault();
+    const h=cd.getData('text/html');
+    if(h) document.execCommand('insertHTML',false,rtClean(h.replace(/^[\s\S]*<!--StartFragment-->|<!--EndFragment-->[\s\S]*$/g,'')));
+    else document.execCommand('insertText',false,cd.getData('text/plain'));
+  });
+  ed.addEventListener('keyup',function(){ _rtSaveSel(id); _rtSync(id); });
+  ed.addEventListener('mouseup',function(){ _rtSaveSel(id); _rtSync(id); });
+}
+function openReportSettings(){
+  _rtLoadFonts();
+  const rc=reportCfg();
+  openModal('📝 كليشة رأس التقرير وجملة التوقيع',
+    '<div class="info-box" style="line-height:1.8">تظهر <b>الكليشة</b> فوق جدول تقرير الإنذارات، وتحتها تلقائياً السنة الدراسية والمرحلة وعدد الطلبة.<br>تظهر <b>جملة التوقيع</b> أسفل التقرير وتحتها تاريخ الطباعة تلقائياً.<br>حدّد الكلمات أو السطر ثم غيّر الخط أو الحجم أو المحاذاة أو أضف خطاً تحتها — المعاينة هنا بنفس مقاس الطباعة.</div>'
+    +_rtEditorHTML('rtHead','🏷️ الكليشة (رأس التقرير)', rc.head, RT_PAGE_W)
+    +_rtEditorHTML('rtSign','✍️ جملة التوقيع (أسفل التقرير)', rc.sign, RT_SIGN_W)
+    +'<div class="rt-dtprev" style="width:'+RT_SIGN_W+'" title="يُضاف تلقائياً عند الطباعة">التاريخ: <b>'+String(new Date().getDate()).padStart(2,'0')+' / '+String(new Date().getMonth()+1).padStart(2,'0')+' / '+new Date().getFullYear()+'</b></div>'
+    +'<div style="margin-top:10px;text-align:left"><button type="button" class="ad-btn" onclick="rtResetSign()">↺ إرجاع جملة التوقيع الافتراضية</button></div>',
+    function(){
+      const head=rtClean(document.getElementById('rtHead').innerHTML), sign=rtClean(document.getElementById('rtSign').innerHTML);
+      const m=_meta();
+      m.report={head:rtIsEmpty(head)?'':head, sign:rtIsEmpty(sign)?'':sign};
+      save(); closeModal(); toast('تم حفظ الكليشة وجملة التوقيع ✅');
+    }, '💾 حفظ');
+  document.getElementById('modalOverlay').classList.add('rt-modal');
+  const dp=document.querySelector('#modalBody .rt-dtprev'), se=document.getElementById('rtSign');
+  if(dp && se) se.parentNode.appendChild(dp);
+  _rtBind('rtHead'); _rtBind('rtSign');
+}
+function rtResetSign(){
+  const ed=document.getElementById('rtSign'); if(!ed) return;
+  ed.innerHTML=RT_SIGN_DEF; ed.focus();
 }
 
 // ===== حذف محاضرة واحدة — بمعرّفها الفريد فقط، فلا تُمسّ أي محاضرة أخرى ولو بنفس المادة واليوم =====
