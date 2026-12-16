@@ -948,6 +948,12 @@ body:not(.light-mode) .wb-3{color:#fff}
 /* محرّر الكليشة والتوقيع */
 .modal-overlay.rt-modal .modal{max-width:min(860px,100%)}
 .rt-wrap{margin-top:14px}
+.pw-choice{display:flex;flex-direction:column;gap:10px}
+.pw-opt{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg3);color:var(--text);font-family:'Tajawal',sans-serif;text-align:right;cursor:pointer;transition:var(--transition)}
+.pw-opt:hover{border-color:var(--admin-accent,#6366f1);transform:translateY(-1px)}
+.pw-opt .pw-ic{font-size:26px;line-height:1}
+.pw-opt b{display:block;font-size:15.5px;font-weight:800}
+.pw-opt small{display:block;font-size:12.5px;color:var(--text3);margin-top:3px}
 .rt-lbl{font-weight:800;font-size:13.5px;color:var(--text2);margin-bottom:6px}
 .rt-tb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px;background:var(--bg3);border:1.5px solid var(--border);border-bottom:none;border-radius:10px 10px 0 0}
 .rt-sel{height:32px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-family:'Tajawal',sans-serif;font-size:13px;padding:0 6px;cursor:pointer}
@@ -1889,8 +1895,8 @@ body:not(.light-mode) .hi-rows .hi-row.is-leave{background:rgba(96,165,250,.26);
       <!-- كليشة التقرير وجملة التوقيع -->
       <button class="asd-item" onclick="closeAdminSettings();openReportSettings()">
         <div class="asd-item-info">
-          <div class="asd-item-label">كليشة التقرير وجملة التوقيع</div>
-          <div class="asd-item-sub">رأس تقرير الإنذارات المطبوع (خط · حجم · محاذاة · خط تحت الكلمات) وجملة التوقيع أسفله</div>
+          <div class="asd-item-label">كليشة التقرير والأمر الإداري وجملة التوقيع</div>
+          <div class="asd-item-sub">رأس تقرير الإنذارات والأمر الإداري المطبوعَين (خط · حجم · محاذاة · خط تحت الكلمات) وجملة التوقيع أسفله</div>
         </div>
         <div class="asd-item-icon">📝</div>
       </button>
@@ -3454,6 +3460,7 @@ function openModal(title,bodyHTML,callback,confirmText){
   document.getElementById('modalOverlay').classList.remove('wide','rt-modal');
   document.getElementById('modalConfirmBtn').textContent=confirmText||'حفظ';
   document.querySelector('#modalOverlay .btn-cancel').style.display='';
+  document.getElementById('modalConfirmBtn').style.display='';
   document.getElementById('modalTitle').textContent=title;
   document.getElementById('modalBody').innerHTML=bodyHTML;
   modalCallback=callback;
@@ -6819,7 +6826,7 @@ function adWarningsHTML(ix){
   const pairs=adWarnPairs(ix);
   const wc=warnCfg();
   const lv=[[4,'🚫 تجاوز الحد','أكثر من '+wc.t3+'%'],[3,'🔴 انذار نهائي',wc.t3+'%'],[2,'🟠 انذار اول','من '+wc.t2+'% إلى أقل من '+wc.t3+'%'],[1,'⚠️ تنبيه','من '+wc.t1+'% إلى أقل من '+wc.t2+'%']];
-  let h='<div class="ad-toolbar"><h2>⚠️ الإنذارات <span class="ad-count">'+pairs.length+'</span></h2><div class="r"><button class="ad-btn amber" onclick="exportWarningsExcel()">📥 تحميل المنذَرين</button><button class="ad-btn" onclick="printWarningsForm()" title="طباعة على الاستمارة الرسمية">🖨️ <span class="ad-hide-s">طباعة رسمية</span></button></div></div>';
+  let h='<div class="ad-toolbar"><h2>⚠️ الإنذارات <span class="ad-count">'+pairs.length+'</span></h2><div class="r"><button class="ad-btn amber" onclick="exportWarningsExcel()">📥 تحميل المنذَرين</button><button class="ad-btn" onclick="printWarningsChoice()" title="طباعة تقرير أو أمر إداري على الاستمارة الرسمية">🖨️ <span class="ad-hide-s">طباعة رسمية</span></button></div></div>';
   h+='<div class="ad-warn-sum">'+lv.map(function(l){ const c=pairs.filter(function(p){return l[0]===4?p.n>=4:p.n===l[0];}).length; return '<div class="ad-ws wb-'+l[0]+'"><b>'+c+'</b><span>'+l[1]+'</span></div>'; }).join('')+'</div>';
   if(!pairs.length) return h+_adEmpty('🎉','لا توجد إنذارات ضمن الفلتر الحالي');
   lv.forEach(function(l){
@@ -7010,7 +7017,7 @@ function _formPagesDoc(title, preload){
   +'.f-pre{position:absolute;left:-9999px;top:0;width:188mm;visibility:hidden}'
   +'</style></head><body>'+(preload?'<div class="f-pre" aria-hidden="true">'+preload+'</div>':'')+'<div id="pages"></div></body></html>';
 }
-function _formPageShell(doc){
+function _formPageShell(doc, line){
   const pg=doc.createElement('div'); pg.className='pg';
   pg.innerHTML='<div class="f-wm"><img src="'+FORM_LOGO+'" alt=""></div>'
     +'<div class="f-head"><div class="f-top">'
@@ -7018,16 +7025,16 @@ function _formPageShell(doc){
       +'<div class="f-logo"><img src="'+FORM_LOGO+'" alt=""></div>'
       +'<div class="f-en"><div class="l1">Republic of Iraq</div><div class="l2">Ministry of Higher Education &amp; Scientific Research</div><div class="l2">Thi Qar University</div><div class="l2">College of Dentistry</div></div>'
     +'</div>'
-    +'<div class="f-line"><span>&nbsp;</span><span>&nbsp;</span></div><div class="f-pink"></div></div>'
+    +'<div class="f-line">'+(line||'<span>&nbsp;</span><span>&nbsp;</span>')+'</div><div class="f-pink"></div></div>'
     +'<div class="pc"></div><div class="f-pno"></div>'
     +'<div class="f-foot"><div class="f-hr"></div></div>';
   doc.getElementById('pages').appendChild(pg);
   return pg.querySelector('.pc');
 }
-// spec = {intro:html, table:{colgroup, head:html(<tr>), units:[html(<tbody>…</tbody>)]}, end:html}
+// spec = {intro:html, table:{colgroup, head:html(<tr>), units:[html(<tbody>…</tbody>)]}, end:html, line:html(سطر الترويسة — اختياري)}
 function _formPaginate(doc, spec){
   const over=function(pc){ return pc.scrollHeight>pc.clientHeight+1 || pc.scrollWidth>pc.clientWidth+1; };
-  let pc=_formPageShell(doc);
+  let pc=_formPageShell(doc, spec.line);
   if(spec.intro){ const d=doc.createElement('div'); d.innerHTML=spec.intro; while(d.firstChild) pc.appendChild(d.firstChild); }
   const T=spec.table;
   const newTable=function(){
@@ -7044,7 +7051,7 @@ function _formPaginate(doc, spec){
       // كتلة الطالب لا تُقسم بين صفحتين — تنتقل كاملة إلى الصفحة التالية
       tb.removeChild(u);
       if(!tb.tBodies.length) tb.remove();
-      pc=_formPageShell(doc);
+      pc=_formPageShell(doc, spec.line);
       tb=newTable(); tb.appendChild(u);
     }
   });
@@ -7055,27 +7062,42 @@ function _formPaginate(doc, spec){
     end.remove();
     const last=(tb && tb.tBodies.length>1) ? tb.tBodies[tb.tBodies.length-1] : null;
     if(last) last.remove();
-    pc=_formPageShell(doc);
+    pc=_formPageShell(doc, spec.line);
     if(last){ const t=newTable(); t.appendChild(last); }
     pc.appendChild(end);
   }
   const pages=doc.querySelectorAll('.pg');
   if(pages.length>1) pages.forEach(function(p,i){ p.querySelector('.f-pno').textContent='صفحة '+(i+1)+' من '+pages.length; });
 }
-// أسفل التقرير: جملة التوقيع (من الإعدادات) وتحتها التاريخ
-function _formEndHTML(){
-  const d=new Date(), dd=String(d.getDate()).padStart(2,'0'), mm=String(d.getMonth()+1).padStart(2,'0');
+function _formDateTxt(){
+  const d=new Date();
+  return String(d.getDate()).padStart(2,'0')+' / '+String(d.getMonth()+1).padStart(2,'0')+' / '+d.getFullYear();
+}
+// أسفل التقرير: جملة التوقيع (من الإعدادات) وتحتها التاريخ — في الأمر الإداري التاريخ في الأعلى فلا يُكرَّر هنا
+function _formEndHTML(withDate){
   const sg=reportCfg().sign;
   return '<div class="f-sg">'+(rtIsEmpty(sg)?'':'<div class="rt">'+sg+'</div>')
-    +'<div class="f-dt">التاريخ: <b>'+dd+' / '+mm+' / '+d.getFullYear()+'</b></div></div>';
+    +(withDate?'<div class="f-dt">التاريخ: <b>'+_formDateTxt()+'</b></div>':'')+'</div>';
 }
-function printWarningsForm(){
+// زر الطباعة: اختيار تقرير أو أمر إداري
+function printWarningsChoice(){
+  const ix=adIndex();
+  if(!adWarnPairs(ix).length){ toast('لا يوجد طلاب لديهم تنبيه أو إنذار ضمن الفلتر الحالي','e'); return; }
+  openModal('🖨️ طباعة المنذَرين',
+    '<div class="pw-choice">'
+      +'<button type="button" class="pw-opt" onclick="closeModal();printWarningsForm(\'report\')"><span class="pw-ic">📄</span><span><b>طباعة تقرير</b><small>كليشة التقرير · التاريخ أسفل جملة التوقيع</small></span></button>'
+      +'<button type="button" class="pw-opt" onclick="closeModal();printWarningsForm(\'order\')"><span class="pw-ic">📜</span><span><b>طباعة أمر إداري</b><small>كليشة الأمر الإداري · العدد والتاريخ في أعلى الصفحة</small></span></button>'
+    +'</div>', null, '');
+  document.getElementById('modalConfirmBtn').style.display='none';
+}
+function printWarningsForm(kind){
+  const isOrder=kind==='order';
   const ix=adIndex(), pairs=adWarnPairs(ix);
   if(!pairs.length){ toast('لا يوجد طلاب لديهم تنبيه أو إنذار ضمن الفلتر الحالي','e'); return; }
   const B=_warnStudentBlocks(pairs), wc=warnCfg();
   const hasG=B.some(function(b){ return !!b.st.groupId; });
-  const rc=reportCfg();
-  const intro=(rtIsEmpty(rc.head)?'':'<div class="f-cl rt">'+rc.head+'</div>')
+  const rc=reportCfg(), cl=isOrder?rc.order:rc.head;
+  const intro=(rtIsEmpty(cl)?'':'<div class="f-cl rt">'+cl+'</div>')
     +'<div class="f-sub">السنة الدراسية '+esc(academicYear())+' · '+esc(adFilterText(ix))+' · عدد الطلبة: '+B.length+'</div>'
     +'<div class="f-rule">النسبة = ساعات الغياب ÷ ساعات المادة في السنة ('+wc.weeks+' أسبوعاً) · النظري ساعة والعملي ساعتان · ع = غياب عملي</div>';
   const colgroup='<colgroup><col style="width:9mm"><col style="width:'+(hasG?29:34)+'mm"><col style="width:18mm">'+(hasG?'<col style="width:15mm">':'')
@@ -7091,8 +7113,10 @@ function printWarningsForm(){
         +'<td class="w">'+esc(s.name)+'</td><td class="lv lv'+s.lv+'">'+_WARN_NAME[s.lv]+'</td><td class="ab">'+abs+'</td><td><b>'+fmtPct(warnShowPct(s.lv,s.pct))+'</b></td><td class="dt">'+esc(s.dates.join('‏، '))+'</td></tr>';
     }).join('')+'</tbody>';
   });
-  const end=_formEndHTML();
-  _printHTML(_formPagesDoc('تقرير غيابات الطلبة', rc.head+rc.sign), function(win){ _formPaginate(win.document,{intro:intro, table:{colgroup:colgroup, head:head, units:units}, end:end}); });
+  const end=_formEndHTML(!isOrder);
+  // الأمر الإداري: العدد (يُملأ يدوياً) في جهة والتاريخ في الجهة المقابلة — في ترويسة كل صفحة
+  const line=isOrder?'<span>العدد: <b></b></span><span>التاريخ: <b>'+_formDateTxt()+'</b></span>':'';
+  _printHTML(_formPagesDoc(isOrder?'أمر إداري — المنذَرون':'تقرير غيابات الطلبة', cl+rc.sign), function(win){ _formPaginate(win.document,{intro:intro, table:{colgroup:colgroup, head:head, units:units}, end:end, line:line}); });
 }
 
 // ===== تفاصيل طالب / محاضرة =====
@@ -7272,7 +7296,7 @@ const RT_BASE_CSS='.rt{font-family:"Tajawal",Arial,Tahoma,sans-serif;font-size:1
 const RT_SIGN_DEF='<div style="text-align: center;"><b>مدير شؤون الطلبة والتسجيل</b></div>';
 function reportCfg(){
   const r=(state.meta&&state.meta.report)||{};
-  return {head:typeof r.head==='string'?rtClean(r.head):'', sign:typeof r.sign==='string'?rtClean(r.sign):RT_SIGN_DEF};
+  return {head:typeof r.head==='string'?rtClean(r.head):'', order:typeof r.order==='string'?rtClean(r.order):'', sign:typeof r.sign==='string'?rtClean(r.sign):RT_SIGN_DEF};
 }
 function rtIsEmpty(html){
   if(!html) return true;
@@ -7343,7 +7367,7 @@ function _rtEditorHTML(id, label, html, w){
       +'<span class="rt-sep"></span>'
       +b('undo','↶','تراجع')+b('redo','↷','إعادة')+b('removeFormat','✕','مسح التنسيق من المحدد')
     +'</div>'
-    +'<div class="rt-paper"><div class="rt rt-ed" id="'+id+'" contenteditable="true" dir="rtl" spellcheck="false" style="width:'+w+'" data-ph="'+(id==='rtHead'?'اكتب الكليشة هنا…':'اكتب جملة التوقيع هنا…')+'">'+html+'</div></div>'
+    +'<div class="rt-paper"><div class="rt rt-ed" id="'+id+'" contenteditable="true" dir="rtl" spellcheck="false" style="width:'+w+'" data-ph="'+({rtHead:'اكتب كليشة التقرير هنا…',rtOrder:'اكتب كليشة الأمر الإداري هنا…'}[id]||'اكتب جملة التوقيع هنا…')+'">'+html+'</div></div>'
   +'</div>';
 }
 const _rtRange={};
@@ -7435,23 +7459,23 @@ function _rtBind(id){
 function openReportSettings(){
   _rtLoadFonts();
   const rc=reportCfg();
-  openModal('📝 كليشة رأس التقرير وجملة التوقيع',
-    '<div class="info-box" style="line-height:1.8">تظهر <b>الكليشة</b> فوق جدول تقرير الإنذارات، وتحتها تلقائياً السنة الدراسية والمرحلة وعدد الطلبة.<br>تظهر <b>جملة التوقيع</b> أسفل التقرير وتحتها تاريخ الطباعة تلقائياً.<br>حدّد الكلمات أو السطر ثم غيّر الخط أو الحجم أو المحاذاة أو أضف خطاً تحتها — المعاينة هنا بنفس مقاس الطباعة.</div>'
-    +_rtEditorHTML('rtHead','🏷️ الكليشة (رأس التقرير)', rc.head, RT_PAGE_W)
+  openModal('📝 كليشة التقرير والأمر الإداري وجملة التوقيع',
+    '<div class="info-box" style="line-height:1.8">تظهر <b>كليشة التقرير</b> فوق جدول تقرير الإنذارات، و<b>كليشة الأمر الإداري</b> فوق الجدول عند طباعة أمر إداري، وتحت كل منهما تلقائياً السنة الدراسية والمرحلة وعدد الطلبة.<br>تظهر <b>جملة التوقيع</b> أسفل الاثنين؛ في التقرير يكون التاريخ تحتها، وفي الأمر الإداري يكون التاريخ في الأعلى مقابل العدد.<br>حدّد الكلمات أو السطر ثم غيّر الخط أو الحجم أو المحاذاة أو أضف خطاً تحتها — المعاينة هنا بنفس مقاس الطباعة.</div>'
+    +_rtEditorHTML('rtHead','🏷️ كليشة التقرير (رأس التقرير)', rc.head, RT_PAGE_W)
+    +_rtEditorHTML('rtOrder','📜 كليشة الأمر الإداري', rc.order, RT_PAGE_W)
     +_rtEditorHTML('rtSign','✍️ جملة التوقيع (أسفل التقرير)', rc.sign, RT_SIGN_W)
     +'<div class="rt-dtprev" style="width:'+RT_SIGN_W+'" title="يُضاف تلقائياً عند الطباعة">التاريخ: <b>'+String(new Date().getDate()).padStart(2,'0')+' / '+String(new Date().getMonth()+1).padStart(2,'0')+' / '+new Date().getFullYear()+'</b></div>'
     +'<div style="margin-top:10px;text-align:left"><button type="button" class="ad-btn" onclick="rtResetSign()">↺ إرجاع جملة التوقيع الافتراضية</button></div>',
     function(){
-      const head=rtClean(document.getElementById('rtHead').innerHTML), sign=rtClean(document.getElementById('rtSign').innerHTML);
-      const m=_meta();
-      m.report={head:rtIsEmpty(head)?'':head, sign:rtIsEmpty(sign)?'':sign};
-      save(); closeModal(); toast('تم حفظ الكليشة وجملة التوقيع ✅');
+      const g=function(id){ const h=rtClean(document.getElementById(id).innerHTML); return rtIsEmpty(h)?'':h; };
+      _meta().report={head:g('rtHead'), order:g('rtOrder'), sign:g('rtSign')};
+      save(); closeModal(); toast('تم حفظ الكليشات وجملة التوقيع ✅');
     }, '💾 حفظ');
   document.getElementById('modalOverlay').classList.add('rt-modal');
   setTimeout(function(){ const a=document.activeElement; if(a && a.classList && a.classList.contains('rt-sel')) a.blur(); },150);
   const dp=document.querySelector('#modalBody .rt-dtprev'), se=document.getElementById('rtSign');
   if(dp && se) se.parentNode.appendChild(dp);
-  _rtBind('rtHead'); _rtBind('rtSign');
+  _rtBind('rtHead'); _rtBind('rtOrder'); _rtBind('rtSign');
 }
 function rtResetSign(){
   const ed=document.getElementById('rtSign'); if(!ed) return;
