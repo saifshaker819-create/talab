@@ -2348,14 +2348,15 @@ function _updateBioButtons(){
   const astathBtn = document.getElementById('bioAstathBtn');
   const adminBtn  = document.getElementById('bioAdminBtn');
   if(astathBtn){
-    astathBtn.disabled = !hasAstath;
-    astathBtn.style.opacity = hasAstath ? '1' : '0.35';
-    astathBtn.title = hasAstath ? 'دخول نظام الغيابات ببصمة الوجه' : 'لا توجد بصمة مسجلة — سجّل من داخل نظام الغيابات';
+    // يبقى الزر ظاهراً وفعّالاً دائماً — الحماية باسم المستخدم وكلمة المرور/البصمة نفسها
+    astathBtn.disabled = false;
+    astathBtn.style.opacity = '1';
+    astathBtn.title = hasAstath ? 'دخول نظام الغيابات ببصمة الوجه' : 'لا توجد بصمة مسجلة على هذا الجهاز — ادخل باسم المستخدم وكلمة المرور';
   }
   if(adminBtn){
-    adminBtn.disabled = !hasAdmin;
-    adminBtn.style.opacity = hasAdmin ? '1' : '0.35';
-    adminBtn.title = hasAdmin ? 'دخول لوحة المعاون ببصمة الوجه' : 'لا توجد بصمة مسجلة — سجّل من داخل لوحة المعاون';
+    adminBtn.disabled = false;
+    adminBtn.style.opacity = '1';
+    adminBtn.title = hasAdmin ? 'دخول لوحة المعاون ببصمة الوجه' : 'لا توجد بصمة مسجلة على هذا الجهاز — ادخل بالرمز';
   }
 }
 
@@ -2369,9 +2370,12 @@ async function bioLogin(app){
   // إذا لا توجد بصمة مسجلة → أظهر رسالة خطأ فقط
   if(!BIO.getCreds(app).length){
     errEl.textContent = app==='astath'
-      ? '⚠️ لا توجد بصمة مسجلة لنظام الغيابات. سجّل البصمة من داخل النظام ← إعدادات'
-      : '⚠️ لا توجد بصمة مسجلة للوحة المعاون. سجّل البصمة من داخل لوحة المعاون';
+      ? '⚠️ لا توجد بصمة لنظام الغيابات على هذا الجهاز — ادخل باسم المستخدم وكلمة المرور (ويمكنك تسجيل البصمة من الإعدادات بعد الدخول)'
+      : '⚠️ لا توجد بصمة للوحة المعاون على هذا الجهاز — ادخل بالرمز (ويمكنك تسجيل البصمة من الإعدادات بعد الدخول)';
     errEl.classList.add('show');
+    const uEl=document.getElementById('loginUser'), pEl=document.getElementById('loginPass');
+    if(uEl) uEl.value = app==='astath' ? 'doctor' : '';
+    if(pEl){ pEl.value=''; pEl.focus(); }
     return;
   }
 

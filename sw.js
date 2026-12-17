@@ -5,7 +5,7 @@
  * - لا يلمس بيانات قاعدة البيانات ولا تسجيل الدخول أبداً
  * غيّر رقم الإصدار عند كل تحديث للملفات
  */
-const VERSION = 'dental-v3.6.9';
+const VERSION = 'dental-v3.7.0';
 const CORE = VERSION + '-core';
 const LIBS = VERSION + '-libs';
 
