@@ -3244,7 +3244,7 @@ function _resolveIdClashes(remoteState){
   const m=function(k,v){ return remap[k].has(v) ? remap[k].get(v) : v; };
   (state.groups||[]).forEach(function(g){ g.stageId=m('stages',g.stageId); if(Array.isArray(g.subjectIds)) g.subjectIds=g.subjectIds.map(function(v){return m('subjects',v);}); if(Array.isArray(g.studentIds)) g.studentIds=g.studentIds.map(function(v){return m('students',v);}); });
   (state.subjects||[]).forEach(function(s){ s.stageId=m('stages',s.stageId); });
-  (state.students||[]).forEach(function(s){ s.stageId=m('stages',s.stageId); if(s.groupId) s.groupId=m('groups',s.groupId); });
+  (state.students||[]).forEach(function(s){ s.stageId=m('stages',s.stageId); if(s.groupId) s.groupId=m('groups',s.groupId); if(Array.isArray(s.onlySubs)) s.onlySubs=s.onlySubs.map(function(v){return m('subjects',v);}); });
   (state.attendance||[]).forEach(function(r){
     r.stageId=m('stages',r.stageId); if(r.groupId) r.groupId=m('groups',r.groupId); r.subjectId=m('subjects',r.subjectId);
     const sid=m('students',r.studentId); if(sid!==r.studentId){ r.studentId=sid; r.id=r.sk+'|'+sid; }
@@ -3885,6 +3885,16 @@ function groupStudents(stageId,groupId){
   }
   return sortByNum(activeStudents().filter(function(st){ return st.stageId===stageId && (st.groupId||0)===(groupId||0); }));
 }
+// ===== طالب بمواد محددة (استضافة / تحميل): st.onlySubs = أرقام المواد التي يداومها فقط =====
+// فارغ أو غير موجود = كل المواد. لا تُحتسب إلا مواد مرحلته الحالية، فإذا رُحّل لمرحلة أخرى يعود لكل موادها
+function _stOnlySubs(st){
+  if(!st || !Array.isArray(st.onlySubs) || !st.onlySubs.length) return [];
+  return (state.subjects||[]).filter(function(s){ return s.stageId===st.stageId && st.onlySubs.indexOf(s.id)>=0; });
+}
+function _stTakes(st,subjectId){ const o=_stOnlySubs(st); return !o.length || o.some(function(s){ return s.id===subjectId; }); }
+// طلبة الكروب الذين يداومون هذه المادة (لشاشات الحضور فقط)
+function subjectStudents(stageId,groupId,subjectId){ return groupStudents(stageId,groupId).filter(function(st){ return _stTakes(st,subjectId); }); }
+function _onlySubsTxt(st){ return _stOnlySubs(st).map(function(s){ return s.name+' ('+_TYPE_LBL[_stype(s)]+')'; }).join('، '); }
 function _pruneScopedGroups(){
   const ids=new Set((state.subjects||[]).map(function(s){return s.id;}));
   state.groups=(state.groups||[]).filter(function(g){
@@ -4043,13 +4053,13 @@ function _renderScopedGroups(subjectId){
   const stageId=subj.stageId, assigned=new Set();
   let html='<div class="cards-header"><div class="cards-title">'+esc(subj.name)+' <span>'+_TYPE_ICON[_stype(subj)]+' '+_TYPE_LBL[_stype(subj)]+' — اختر الكروب</span></div></div><div class="cards-grid">';
   sgs.forEach(function(g,i){
-    const mem=groupStudents(stageId,g.id); mem.forEach(function(s){ assigned.add(s.id); });
+    const mem=subjectStudents(stageId,g.id,subjectId); mem.forEach(function(s){ assigned.add(s.id); });
     const last=_lastRec([subjectId],g.id), lec=_lecCount(subjectId,g.id);
     html+='<div class="card" onclick="clickScopedGroup('+subjectId+','+g.id+')"><div class="card-icon">👥</div><div class="card-name">'+esc(g.name)+'</div>'
       +'<div class="card-meta">'+mem.length+' طالب · '+(lec?lec+' محاضرة · آخر تسجيل: '+esc(last.date||''):'لم يُسجَّل بعد')+'</div><div class="card-accent color-'+((i+2)%5)+'"></div></div>';
   });
   html+='</div>';
-  const rest=activeStudents().filter(function(s){ return s.stageId===stageId && !assigned.has(s.id); }).length;
+  const rest=activeStudents().filter(function(s){ return s.stageId===stageId && !assigned.has(s.id) && _stTakes(s,subjectId); }).length;
   if(rest>0) html+='<div class="muted-p" style="margin-top:14px">ℹ️ '+rest+' طالب من هذه المرحلة غير مضافين لأي كروب في هذه المادة</div>';
   document.getElementById('content-area').innerHTML=html;
 }
@@ -4061,12 +4071,12 @@ function renderAttendance(subjectId,groupId){
   const subject=(state.subjects||[]).find(function(s){return s.id===subjectId;});
   const group=(state.groups||[]).find(function(g){return g.id===groupId;});
   const stage=(state.stages||[]).find(function(s){return s.id===stageId;});
-  const students=groupStudents(stageId,groupId);
+  const roster=groupStudents(stageId,groupId), students=roster.filter(function(s){ return _stTakes(s,subjectId); });
   if(_scopedGroup(groupId)){
     let _ch=false;
     [...new Set(students.map(function(s){return s.groupId||0;}))].forEach(function(g0){ if(ensureNumbers(groupStudents(stageId,g0))) _ch=true; });
     if(_ch) save();
-  } else if(ensureNumbers(students)) save();
+  } else if(ensureNumbers(roster)) save();
   const sessKey=subjectId+'-'+groupId;
   _attCtx={subjectId:subjectId, groupId:groupId, stageId:stageId, sessKey:sessKey};
   const act=getActiveSession(sessKey);
@@ -4140,7 +4150,7 @@ function renderAttendance(subjectId,groupId){
 function _fillDefaultPresent(c){
   if(_attMethod==='barcode' || (window._scanStart||{})[c.sessKey]) return;
   const m=_marks(c.sessKey);
-  groupStudents(c.stageId,c.groupId).forEach(function(st){ if(!m[st.id]) m[st.id]='present'; });
+  subjectStudents(c.stageId,c.groupId,c.subjectId).forEach(function(st){ if(!m[st.id]) m[st.id]='present'; });
 }
 function setAttMethod(m){
   const c=_attCtx;
@@ -4152,7 +4162,7 @@ function setAttMethod(m){
   _attMethod=m;
   try{ localStorage.setItem('attMethod',m); }catch(e){}
   renderMethodBody(); _attStats();
-  if(m==='barcode' && _attCtx && groupStudents(_attCtx.stageId,_attCtx.groupId).length) openScanner(_attCtx.subjectId,_attCtx.groupId);
+  if(m==='barcode' && _attCtx && subjectStudents(_attCtx.stageId,_attCtx.groupId,_attCtx.subjectId).length) openScanner(_attCtx.subjectId,_attCtx.groupId);
 }
 
 function _rowHTML(st,v){
@@ -4173,7 +4183,7 @@ function renderMethodBody(){
   const c=_attCtx, el=document.getElementById('method-body');
   if(!c || !el) return;
   document.querySelectorAll('.method-seg button').forEach(function(b){ b.classList.toggle('active', b.dataset.m===_attMethod); });
-  const students=groupStudents(c.stageId,c.groupId);
+  const students=subjectStudents(c.stageId,c.groupId,c.subjectId);
   _fillDefaultPresent(c);
   const marks=_marks(c.sessKey);
   const qa=document.getElementById('quick-actions');
@@ -4228,7 +4238,7 @@ function _paintStudent(id){
 }
 function _attStats(){
   const c=_attCtx; if(!c) return;
-  const students=groupStudents(c.stageId,c.groupId), marks=_marks(c.sessKey);
+  const students=subjectStudents(c.stageId,c.groupId,c.subjectId), marks=_marks(c.sessKey);
   let p=0,a=0,l=0;
   students.forEach(function(st){ const v=marks[st.id]; if(v==='present') p++; else if(v==='absent') a++; else if(v==='leave') l++; });
   const n=students.length, pend=n-p-a-l;
@@ -4319,7 +4329,7 @@ function numQuickMark(status){
   if(!inp) return;
   const n=parseInt(toLatinDigits(inp.value).trim());
   if(!n){ if(fb){ fb.className='num-feedback err'; fb.textContent='⚠️ اكتب رقماً صحيحاً'; } inp.focus(); return; }
-  const hits=groupStudents(c.stageId,c.groupId).filter(function(s){ return parseInt(s.num)===n; });
+  const hits=subjectStudents(c.stageId,c.groupId,c.subjectId).filter(function(s){ return parseInt(s.num)===n; });
   if(hits.length>1 && _scopedGroup(c.groupId)){ if(fb){ fb.className='num-feedback err'; fb.textContent='⚠️ الرقم '+n+' مكرر في هذا الكروب (من كروبات مختلفة) — اضغط مربع الطالب مباشرة'; } inp.select(); return; }
   const st=hits[0];
   if(!st){
@@ -4337,13 +4347,13 @@ function numQuickMark(status){
 function markAll(status){
   const c=_attCtx; if(!c) return;
   const m=_marks(c.sessKey);
-  groupStudents(c.stageId,c.groupId).forEach(function(st){ if(m[st.id]!=='leave') m[st.id]=status; });   // المجاز يبقى مجازاً
+  subjectStudents(c.stageId,c.groupId,c.subjectId).forEach(function(st){ if(m[st.id]!=='leave') m[st.id]=status; });   // المجاز يبقى مجازاً
   renderMethodBody(); _attStats();
 }
 function markRestAbsent(){
   const c=_attCtx; if(!c) return;
   const m=_marks(c.sessKey); let k=0;
-  groupStudents(c.stageId,c.groupId).forEach(function(st){ if(!m[st.id]){ m[st.id]='absent'; k++; } });
+  subjectStudents(c.stageId,c.groupId,c.subjectId).forEach(function(st){ if(!m[st.id]){ m[st.id]='absent'; k++; } });
   renderMethodBody(); _attStats();
   toast(k ? ('تم تسجيل '+k+' طالب غائباً') : 'جميع الطلبة مسجَّلون','i');
 }
@@ -4436,7 +4446,7 @@ function saveAttendance(subjectId,groupId,opts){
   opts=opts||{};
   const stageId=opts.stageId!=null?opts.stageId:nav.stage;
   const sessKey=subjectId+'-'+groupId;
-  const students=groupStudents(stageId,groupId);
+  const students=subjectStudents(stageId,groupId,subjectId);
   const marks=_marks(sessKey);
   const pending=students.filter(function(st){return !marks[st.id];});
   if(pending.length===students.length && !getActiveSession(sessKey)){
@@ -4802,8 +4812,8 @@ function renderSettings(){
     const grpTxt = kind==='uns' ? '<span class="st-unsorted-tag">⏳ غير مفروز</span>' : esc(_groupName(kind==='grp'?gid:st.groupId));
     const quick = kind==='uns' ? '<select class="form-select st-quick" onchange="quickAssignGroup('+st.id+',this.value)"><option value="">فرز إلى…</option>'+relg.map(function(g){return '<option value="'+g.id+'">'+(_isScoped(g)?'🎯 ':'')+esc(g.name)+'</option>';}).join('')+'</select>' : '';
     return '<div class="settings-item student-si'+(hasG?' in-grp':'')+'" data-id="'+st.id+'" data-stage="'+st.stageId+'" data-group="'+(gid||0)+'" data-q="'+esc(String(st.name).toLowerCase())+' '+(st.num||'')+'">'
-      +'<div class="si-left"><span class="st-num sm">'+(st.num||'–')+'</span><div><div class="si-info">'+esc(st.name)+'</div><div class="si-meta">'+esc(_stageName(st.stageId))+' · '+grpTxt+' · <span class="bc-code">'+esc(st.barcode||'')+'</span></div></div></div>'
-      +'<div class="si-actions">'+quick+'<button class="student-barcode-btn" onclick="openBarcodeModal('+st.id+')">🔲</button><button class="si-btn si-edit" onclick="editStudentSettings('+st.id+')">✏️</button><button class="si-btn si-del" onclick="deleteStudentSettings('+st.id+')">🗑️</button></div></div>';
+      +'<div class="si-left"><span class="st-num sm">'+(st.num||'–')+'</span><div><div class="si-info">'+esc(st.name)+'</div><div class="si-meta">'+esc(_stageName(st.stageId))+' · '+grpTxt+' · <span class="bc-code">'+esc(st.barcode||'')+'</span></div>'+(_stOnlySubs(st).length?'<div class="si-meta">📚 فقط: '+esc(_onlySubsTxt(st))+'</div>':'')+'</div></div>'
+      +'<div class="si-actions">'+quick+'<button class="student-barcode-btn" onclick="openBarcodeModal('+st.id+')">🔲</button><button class="si-btn si-edit" title="مواد الطالب" onclick="openStudentSubjects('+st.id+')">📚</button><button class="si-btn si-edit" onclick="editStudentSettings('+st.id+')">✏️</button><button class="si-btn si-del" onclick="deleteStudentSettings('+st.id+')">🗑️</button></div></div>';
   }
   function grpHead(sid,gid,label,n,uns){ return '<div class="st-group-h'+(uns?' unsorted':'')+'" data-stage="'+sid+'" data-group="'+gid+'"><b>'+label+'</b><span class="st-group-n">'+n+' طالب</span></div>'; }
   let listHTML='';
@@ -5561,6 +5571,63 @@ function editStudentSettings(id){
       apply();
     });
   _editStGroups(st.groupId); _editStScoped();
+}
+// ===== مواد الطالب: تحديد المواد التي يداومها فقط، ثم السؤال عن مسح سجلاته في بقية المواد =====
+function openStudentSubjects(id){
+  requireDeleteCode('🔒 مواد الطالب','تحديد مواد الطالب يحتاج <b>الرمز الذي يحدده المعاون</b>.',function(){ _stSubsForm(id); },'🔓 متابعة',{label:'🔑 رمز المعاون',noConfirm:true,btnStyle:'background:var(--btn-blue)'});
+}
+function _stSubsForm(id){
+  const st=(state.students||[]).find(function(x){return x.id===id;}); if(!st) return;
+  const sgp=subjectGroups(st.stageId);
+  if(!sgp.length){ toast('لا توجد مواد في مرحلة هذا الطالب','e'); return; }
+  const sel=new Set(_stOnlySubs(st).map(function(s){return s.id;}));
+  openModal('📚 مواد الطالب: '+st.name,
+    '<div class="muted-p" style="margin-bottom:10px">حدد المواد التي يداومها الطالب فقط، ولن يظهر اسمه في بقية المواد.<br>إذا لم تحدد أي مادة يظهر في <b>كل المواد</b>.</div>'
+    +'<div class="sg-tools"><button type="button" class="tool-btn" onclick="document.querySelectorAll(\'#stsub input\').forEach(function(c){c.checked=false;})">↺ كل المواد (إلغاء التحديد)</button></div>'
+    +'<div id="stsub" class="sg-box tall">'+sgp.map(function(sp){
+      return '<div class="sg-subj"><b>'+esc(sp.name)+'</b><span class="sg-types">'+sp.items.map(function(s){
+        return '<label class="sg-chk"><input type="checkbox" data-id="'+s.id+'"'+(sel.has(s.id)?' checked':'')+'> '+_TYPE_ICON[_stype(s)]+' '+_TYPE_LBL[_stype(s)]+'</label>';
+      }).join('')+'</span></div>';
+    }).join('')+'</div>',
+    function(){
+      const ids=[...document.querySelectorAll('#stsub input:checked')].map(function(c){return parseInt(c.dataset.id);});
+      const recs=_stOtherRecs(st.id,ids);
+      if(!recs.length){ _stSubsApply(st.id,ids,false); return; }
+      _askYesNo('🗑️ سجلات الطالب في بقية المواد',
+        'هل تريد مسح غيابات الطالب <b>"'+esc(st.name)+'"</b> في بقية المواد؟<br>عدد سجلاته فيها: <b>'+recs.length+'</b> (منها <b>'+recs.filter(function(r){return r.status==='absent';}).length+'</b> غياب). المسح نهائي ولا يمس المواد المحددة.',
+        function(){ _stSubsApply(st.id,ids,true); }, function(){ _stSubsApply(st.id,ids,false); });
+    },'حفظ');
+  document.getElementById('modalOverlay').classList.add('wide');
+}
+// سجلات الطالب في مواد مرحلته الحالية غير المحددة (سجلات المراحل السابقة لا تُمس)
+function _stOtherRecs(sid,ids){
+  const st=(state.students||[]).find(function(x){return x.id===sid;}); if(!st || !ids.length) return [];
+  const other=new Set((state.subjects||[]).filter(function(s){return s.stageId===st.stageId && ids.indexOf(s.id)<0;}).map(function(s){return s.id;}));
+  return (state.attendance||[]).filter(function(r){ return r.studentId===sid && other.has(r.subjectId); });
+}
+function _stSubsApply(sid,ids,wipe){
+  // البيانات قد تتبدل بالمزامنة أثناء فتح النافذة، لذلك نقرأ الطالب والسجلات من جديد
+  const st=(state.students||[]).find(function(x){return x.id===sid;});
+  if(!st){ toast('الطالب لم يعد موجوداً','e'); closeModal(); return; }
+  const all=(state.subjects||[]).filter(function(s){return s.stageId===st.stageId;}).length;
+  const gone=wipe ? new Set(_stOtherRecs(sid,ids).map(function(r){return r.id;})) : new Set();
+  if(ids.length && ids.length<all) st.onlySubs=ids; else delete st.onlySubs;
+  if(gone.size) state.attendance=state.attendance.filter(function(r){ return !gone.has(r.id); });
+  save(); closeModal(); _afterDelete();
+  toast((st.onlySubs?'تم الحفظ — يظهر الطالب في المواد المحددة فقط':'تم الحفظ — يظهر الطالب في كل المواد')+(gone.size?(' · مُسح '+gone.size+' سجل'):'')+' ✅');
+}
+function _askYesNo(title,desc,onYes,onNo){
+  const old=document.getElementById('askYN'); if(old) old.remove();
+  const o=document.createElement('div');
+  o.className='crm-overlay show'; o.id='askYN'; o.style.zIndex='11000';
+  o.innerHTML='<div class="crm-box"><div class="crm-head"><h3>'+title+'</h3><button class="crm-close" id="ayn-x">✕</button></div>'
+    +'<div class="crm-panel"><div class="crm-warn">'+desc+'</div>'
+    +'<button class="crm-confirm-btn" id="ayn-y">نعم، امسحها</button>'
+    +'<button class="crm-confirm-btn" id="ayn-n" style="background:var(--btn-blue)">كلا، أبقها</button></div></div>';
+  document.body.appendChild(o);
+  document.getElementById('ayn-x').onclick=function(){ o.remove(); };
+  document.getElementById('ayn-y').onclick=function(){ o.remove(); onYes(); };
+  document.getElementById('ayn-n').onclick=function(){ o.remove(); onNo(); };
 }
 // فرز سريع: نقل طالب «غير مفروز» إلى كروب مباشرة من القائمة (يختفي من الفرز تلقائياً)
 function quickAssignGroup(id,gid){
@@ -7132,6 +7199,7 @@ function openAdStudent(sid){
   const by={}; let P=0,A=0,L=0;
   recs.forEach(function(r){ const k=r.status==='absent'?'a':r.status==='leave'?'l':'p'; (by[r.subjectId]=by[r.subjectId]||{p:0,a:0,l:0})[k]++; if(k==='p')P++; else if(k==='a')A++; else L++; });
   let h='<div class="ad-det-h"><div class="ad-avatar big">'+(st.num||'•')+'</div><div><b>'+esc(st.name)+'</b><small>'+(st.graduated?'🎓 خريج · ':'')+esc(_stageName(st.stageId)||'—')+' · '+esc(_groupName(st.groupId))+(st.barcode?' · '+esc(st.barcode):'')+'</small></div></div>';
+  if(!st.graduated) h+='<div style="margin:0 0 12px"><button class="ad-btn" onclick="openStudentSubjects('+st.id+')">📚 مواد الطالب: '+(_stOnlySubs(st).length?esc(_onlySubsTxt(st)):'كل المواد')+'</button></div>';
   h+='<div class="ad-det-k"><div class="p"><b>'+P+'</b>حضور</div><div class="a"><b>'+A+'</b>غياب</div><div class="l"><b>'+L+'</b>مجاز</div><div><b>'+(recs.length?Math.round(A/recs.length*100):0)+'%</b>نسبة الغياب</div></div>';
   const subIds=Object.keys(by);
   h+='<div class="promo-sec-title">حسب المادة</div>';
@@ -7670,9 +7738,9 @@ function _startScanLoop(){
 }
 
 function _processScan(data){
-  const students=groupStudents(_scannerStageId,_scannerGroupId);
+  const students=subjectStudents(_scannerStageId,_scannerGroupId,_scannerSubjectId);
   const st=students.find(function(s){ return ensureBarcode(s)===data; });
-  if(!st){ _setScannerStatus('error','⚠️ باركود غير معروف أو لطالب من كروب آخر'); _flashBeep(false); return; }
+  if(!st){ _setScannerStatus('error','⚠️ باركود غير معروف أو لطالب من كروب آخر أو غير مسجَّل بهذه المادة'); _flashBeep(false); return; }
   const marks=_marks(_scannerSessKey);
   if(marks[st.id]==='leave'){ _setScannerStatus('found','🏖️ '+st.num+' — '+st.name+' (مسجَّل مجازاً — اضغط مطولاً على اسمه لتغييره)'); _flashBeep(true); return; }
   if(marks[st.id]==='present'){ _setScannerStatus('found','✅ '+st.num+' — '+st.name+' (مسجَّل مسبقاً)'); _flashBeep(true); return; }
@@ -7752,7 +7820,7 @@ function _setScannerStatus(type,msg){
   el.className='scanner-status '+type; el.textContent=msg;
 }
 function _updateScannerCount(){
-  const students=groupStudents(_scannerStageId,_scannerGroupId), marks=_marks(_scannerSessKey);
+  const students=subjectStudents(_scannerStageId,_scannerGroupId,_scannerSubjectId), marks=_marks(_scannerSessKey);
   const p=students.filter(function(s){return marks[s.id]==='present';}).length;
   const a=document.getElementById('scanPresent'), b=document.getElementById('scanPending');
   if(a) a.textContent=p; if(b) b.textContent=students.length-p;
@@ -7761,7 +7829,7 @@ function _updateScannerCount(){
 function _paintScanInfo(){
   const c=_attCtx, info=document.getElementById('scanInfo'), chips=document.getElementById('scanChips');
   if(!c || !info) return;
-  const students=groupStudents(c.stageId,c.groupId), marks=_marks(c.sessKey);
+  const students=subjectStudents(c.stageId,c.groupId,c.subjectId), marks=_marks(c.sessKey);
   const present=students.filter(function(s){return marks[s.id]==='present';});
   const start=window._scanStart[c.sessKey];
   let t='';
