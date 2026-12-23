@@ -3460,7 +3460,7 @@ setInterval(updateClock,1000); updateClock();
 
 // ===== MODAL =====
 let modalCallback=null;
-function openModal(title,bodyHTML,callback,confirmText){
+function openModal(title,bodyHTML,callback,confirmText,noFocus){
   document.getElementById('modalOverlay').classList.remove('wide','rt-modal');
   document.getElementById('modalConfirmBtn').textContent=confirmText||'حفظ';
   document.querySelector('#modalOverlay .btn-cancel').style.display='';
@@ -3470,7 +3470,7 @@ function openModal(title,bodyHTML,callback,confirmText){
   modalCallback=callback;
   document.getElementById('modalOverlay').classList.add('open');
   const first=document.querySelector('#modalBody input,#modalBody select');
-  if(first) setTimeout(()=>first.focus(),100);
+  if(first && !noFocus) setTimeout(()=>first.focus(),100);
 }
 function closeModal(){ const o=document.getElementById('modalOverlay'); o.classList.remove('open','wide','rt-modal'); modalCallback=null; }
 document.getElementById('modalConfirmBtn').onclick=()=>{ if(modalCallback) modalCallback(); };
@@ -7225,7 +7225,8 @@ function openAdSession(sk){
   _adShowModal('📋 تفاصيل المحاضرة', h);
 }
 function _adShowModal(title,html){
-  openModal(title, html, closeModal, 'إغلاق');
+  openModal(title, html, closeModal, 'إغلاق', true);   // بدون تركيز تلقائي: كان ينزل بالشاشة إلى أول قائمة حالة
+  const mb=document.getElementById('modalBody'); mb.scrollTop=0; if(mb.parentNode) mb.parentNode.scrollTop=0;
   document.querySelector('#modalOverlay .btn-cancel').style.display='none';
   document.getElementById('modalOverlay').classList.add('wide');
 }
